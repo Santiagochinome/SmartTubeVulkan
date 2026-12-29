@@ -11,10 +11,22 @@ oficial de SmartTube ni de YouTube.
 
 **[SmartTube-Vulkan-armv7.apk](descargas/SmartTube-Vulkan-armv7.apk)** (unos 28 MB)
 
-- Solo para cajas y TV **armv7** con Vulkan. Probada en un equipo con Mali-G52, 1080p a 60 Hz.
-- Se instala como una app aparte ("SmartTube Vulkan"), sin pisar tu SmartTube.
-- Firmada con una clave de pruebas: instalar con `adb install -r SmartTube-Vulkan-armv7.apk` o con un
-  explorador de archivos.
+### Requisitos
+
+- **Android 7 o superior.** En versiones anteriores puede instalarse, pero no funciona.
+- **Vulkan.** Sin él la pantalla de inicio no se dibuja y no hay otra de respaldo.
+- **Procesador armv7 (32 bits).** En equipos de 64 bits suele funcionar, salvo los que ya no admiten apps de 32 bits.
+- Solo se probó en un equipo (Mali-G52, 1080p a 60 Hz); en otros puede comportarse distinto.
+
+### Instalar
+
+1. Descarga el APK desde el enlace de arriba.
+2. Pásalo al televisor con una memoria USB o una app como *Send files to TV* (o usa `adb install -r`).
+3. Ábrelo con un explorador de archivos y permite instalar apps de fuentes desconocidas. Si Play Protect avisa,
+   elige instalar de todos modos (está firmada con una clave de pruebas).
+
+Se instala como una app aparte ("SmartTube Vulkan"), sin pisar tu SmartTube. Cada quien inicia sesión con su
+propia cuenta.
 
 ## Qué cambia respecto a SmartTube
 

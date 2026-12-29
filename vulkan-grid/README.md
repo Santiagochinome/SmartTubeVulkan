@@ -68,6 +68,6 @@ reproductor son los de SmartTube; el dibujo esta en `rust/`.
 `MediaServiceCore` se toma del repo original; nuestros cambios van en un parche (no se sube su historial: trae
 claves de prueba que GitHub bloquea). Sin el parche no compila.
 
-    git clone --recurse-submodules https://github.com/Santiagochinome/YoutubeVulkan.git
-    cd YoutubeVulkan
+    git clone --recurse-submodules https://github.com/Santiagochinome/SmartTubeVulkan.git
+    cd SmartTubeVulkan
     git -C MediaServiceCore apply ../vulkan-grid/mediaservicecore.patch
