@@ -105,13 +105,7 @@ class VulkanGridView extends SurfaceView implements SurfaceHolder.Callback {
                 if (alive.get()) {
                     VulkanNative.nativeThumb(id, pixels);
                 }
-            } else {
-                try {
-                    Thread.sleep(15);
-                } catch (InterruptedException e) {
-                    return;
-                }
-            }
+            } // si no falta nada, nativeNextRequest ya espero
         }
     }
 

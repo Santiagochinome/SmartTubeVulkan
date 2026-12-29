@@ -13,6 +13,7 @@ import android.view.ViewParent;
 import androidx.leanback.widget.BaseCardView;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackFragment;
 
@@ -178,19 +179,22 @@ public class SuggestionsOverlay {
         mRows.clear();
         StringBuilder text = new StringBuilder("W\t1\nB\t").append(mBase).append("\nM\tCargando...\n");
         for (int r = 0; r < videos.size(); r++) {
-            String name = clean(names.get(r));
+            String name = VulkanText.clean(names.get(r));
             text.append("R\t").append(name.isEmpty() ? "Más videos" : name).append('\n');
             List<Integer> ids = new ArrayList<>();
             for (Video video : videos.get(r)) {
+                if (BlockedChannelData.instance(mActivity).containsChannel(video.getChannelIdOrName(), video.getAuthor())) {
+                    continue;
+                }
                 int index = mItems.indexOf(video);
                 if (index < 0) {
                     index = mItems.size();
                     mItems.add(video);
                 }
                 ids.add(index);
-                text.append("V\t").append(mBase + index).append('\t').append(clean(video.getTitle()))
-                        .append('\t').append(clean(video.getAuthor()))
-                        .append('\t').append(clean(video.badge))
+                text.append("V\t").append(mBase + index).append('\t').append(VulkanText.clean(video.getTitle()))
+                        .append('\t').append(VulkanText.clean(video.getAuthor()))
+                        .append('\t').append(VulkanText.clean(video.badge))
                         .append('\t').append(Math.round(Math.max(0, video.percentWatched))).append('\n');
             }
             mRows.add(ids);
@@ -231,9 +235,5 @@ public class SuggestionsOverlay {
                 mPlayer.onVulkanScrollEnd(video);
             }
         }
-    }
-
-    private static String clean(CharSequence text) {
-        return text == null ? "" : text.toString().replace('\t', ' ').replace('\n', ' ');
     }
 }

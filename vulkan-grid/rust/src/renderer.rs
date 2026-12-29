@@ -464,9 +464,29 @@ pub unsafe fn run(window: *mut c_void, atlas: &Atlas, stop: &AtomicBool, translu
     let mut last = Instant::now();
     let (mut n, mut sum, mut max, mut slow, mut cpu) = (0u32, 0.0f32, 0.0f32, 0u32, 0.0f32);
 
+    let mut shown: Vec<Quad> = Vec::new(); // lo que esta en pantalla
+    let mut skipped = 0u32;
+
     while !stop.load(Ordering::Relaxed) {
         let f = frame % FRAMES;
         device.wait_for_fences(&[fences[f]], true, u64::MAX)?;
+
+        let now = Instant::now();
+        let dt = (now - last).as_secs_f32();
+        last = now;
+
+        scene.build(dt.min(0.05));
+        let built_ms = now.elapsed().as_secs_f32() * 1000.0;
+        // si no hay miniatura nueva y la escena es la misma, lo que se ve ya es correcto: no se dibuja
+        let upload = scene.thumbs.next_upload();
+        if upload.is_none() && scene.quads == shown {
+            skipped += 1;
+            std::thread::sleep(std::time::Duration::from_millis(16));
+            continue;
+        }
+        shown.clear();
+        shown.extend_from_slice(&scene.quads);
+
         let index = match swap_fn.acquire_next_image(swapchain, u64::MAX, acquired[f], vk::Fence::null()) {
             Ok((i, _)) => i as usize,
             Err(e) => {
@@ -476,18 +496,13 @@ pub unsafe fn run(window: *mut c_void, atlas: &Atlas, stop: &AtomicBool, translu
         };
         device.reset_fences(&[fences[f]])?;
 
-        let now = Instant::now();
-        let dt = (now - last).as_secs_f32();
-        last = now;
-
-        scene.build(dt.min(0.05));
         std::ptr::copy_nonoverlapping(scene.quads.as_ptr(), instances[f].2.cast::<Quad>(), scene.quads.len());
 
         let cmd = cmds[f];
         device.begin_command_buffer(cmd, &vk::CommandBufferBeginInfo::default())?;
         // #0B1220: limpiar es casi gratis en una GPU por tiles, pintar un fondo entero no
         let clear = [vk::ClearValue { color: vk::ClearColorValue { float32: if translucent { [0.0; 4] } else { [0.043, 0.071, 0.125, 1.0] } } }];
-        if let Some((layer, pixels)) = scene.thumbs.next_upload() {
+        if let Some((layer, pixels)) = upload {
             std::ptr::copy_nonoverlapping(pixels.as_ptr(), uploads[f].2.cast::<u8>(), THUMB_BYTES);
             let range = color_range.base_array_layer(layer as u32);
             let to_dst = vk::ImageMemoryBarrier::default()
@@ -546,7 +561,7 @@ pub unsafe fn run(window: *mut c_void, atlas: &Atlas, stop: &AtomicBool, translu
         device.cmd_draw(cmd, 6, scene.quads.len() as u32, 0, 0);
         device.cmd_end_render_pass(cmd);
         device.end_command_buffer(cmd)?;
-        let build_ms = now.elapsed().as_secs_f32() * 1000.0;
+        let build_ms = built_ms;
 
         let wait = [acquired[f]];
         let stage = [vk::PipelineStageFlags::COLOR_ATTACHMENT_OUTPUT];
@@ -583,16 +598,18 @@ pub unsafe fn run(window: *mut c_void, atlas: &Atlas, stop: &AtomicBool, translu
             }
             if n == 120 {
                 log(&format!(
-                    "frames=120 intervalo_prom={:.1}ms max={:.1}ms lentos(>20ms)={} cpu_prom={:.2}ms quads={} miniaturas_subidas={}",
+                    "frames=120 intervalo_prom={:.1}ms max={:.1}ms lentos(>20ms)={} cpu_prom={:.2}ms quads={} miniaturas_subidas={} sin_cambios={}",
                     sum / 120.0,
                     max,
                     slow,
                     cpu / 120.0,
                     scene.quads.len(),
-                    uploaded
+                    uploaded,
+                    skipped
                 ));
                 (n, sum, max, slow, cpu) = (0, 0.0, 0.0, 0, 0.0);
                 uploaded = 0;
+                skipped = 0;
             }
         }
         frame += 1;

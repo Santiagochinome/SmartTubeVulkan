@@ -4,7 +4,7 @@ use crate::data::{self, Focus, Item, Row, MENU};
 use crate::thumbs::{Cache, SHARED};
 
 #[repr(C)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct Quad {
     rect: [f32; 4],
     top: [f32; 4],
@@ -14,6 +14,15 @@ pub struct Quad {
 }
 
 pub const MAX_QUADS: usize = 4096;
+/// Un paso de animacion suave que termina exactamente en el destino: sin esto nunca se queda quieta
+/// y no se podria dejar de redibujar.
+fn approach(value: &mut f32, target: f32, k: f32, close: f32) {
+    *value += (target - *value) * k;
+    if (target - *value).abs() < close {
+        *value = target;
+    }
+}
+
 const CARD_W: f32 = 380.0;
 const THUMB_H: f32 = 214.0;
 const INFO_H: f32 = 104.0;
@@ -22,6 +31,7 @@ const ROW_H: f32 = 420.0;
 const LEFT: f32 = 240.0;
 /// Sobre el video no hay barra lateral que esquivar.
 const LEFT_OVERLAY: f32 = 96.0;
+const RIGHT_MARGIN: f32 = 48.0;
 const TOP: f32 = 170.0;
 const TOP_OVERLAY: f32 = 690.0;
 /// Al bajar de fila en el reproductor el panel sube para mostrar dos filas.
@@ -263,7 +273,10 @@ impl Scene {
             return self.text(x, y, size, color, max_w, s);
         }
         let period = (len + 4) as f32 * cw;
-        let t = self.marquee_time % (PAUSE + period / SPEED);
+        // tres vueltas y se queda quieto: si no, la pantalla nunca descansa
+        const LOOPS: f32 = 3.0;
+        let lap = PAUSE + period / SPEED;
+        let t = if self.marquee_time < LOOPS * lap { self.marquee_time % lap } else { 0.0 };
         let offset = (t - PAUSE).max(0.0) * SPEED;
         // dos copias seguidas: la segunda entra mientras la primera sale
         for copy in 0..2 {
@@ -352,7 +365,7 @@ impl Scene {
             (true, 0) => TOP_OVERLAY,
             (true, _) => TOP_OVERLAY_TWO,
         };
-        self.top += (target_top - self.top) * k;
+        approach(&mut self.top, target_top, k, 0.5);
         let top = self.top;
         let left = if overlay { LEFT_OVERLAY } else { LEFT };
         if overlay {
@@ -371,12 +384,15 @@ impl Scene {
         self.scroll_x.resize(rows.len(), 0.0);
         self.zoom.resize(total.max(self.zoom.len()), 0.0);
 
-        self.scroll_y += (sel_row as f32 * ROW_H - self.scroll_y) * k;
+        approach(&mut self.scroll_y, sel_row as f32 * ROW_H, k, 0.5);
         if let Some(&col) = cols.get(sel_row) {
             // en las grillas (suscripciones, historial) entran las cuatro columnas: no hay desplazamiento
             let grid = section == 6 || section == 7;
-            let target_x = if grid { 0.0 } else { (col as f32 - 1.0).max(0.0) * (CARD_W + GAP) };
-            self.scroll_x[sel_row] += (target_x - self.scroll_x[sel_row]) * k;
+            // la fila solo se mueve si hay algo fuera de la pantalla, y para cuando asoma la ultima tarjeta
+            let width = rows[sel_row].items.len() as f32 * (CARD_W + GAP) - GAP;
+            let max_x = (width - (1920.0 - left - RIGHT_MARGIN)).max(0.0);
+            let target_x = if grid { 0.0 } else { ((col as f32 - 1.0).max(0.0) * (CARD_W + GAP)).min(max_x) };
+            approach(&mut self.scroll_x[sel_row], target_x, k, 0.5);
         }
 
         // la tarjeta enfocada se dibuja al final para que quede encima
@@ -394,7 +410,7 @@ impl Scene {
                 let id = item.id as usize;
                 let sel = focus == Focus::Grid && r == sel_row && cols[r] == c;
                 let z = id - base as usize;
-                self.zoom[z] += (if sel { 1.0 } else { 0.0 } - self.zoom[z]) * k;
+                approach(&mut self.zoom[z], if sel { 1.0 } else { 0.0 }, k, 0.002);
                 let x = left + c as f32 * (CARD_W + GAP) - self.scroll_x[r];
                 if !visible || x > 1920.0 || x + CARD_W < 0.0 {
                     continue;
@@ -436,6 +452,7 @@ impl Scene {
             let mut shared = SHARED.lock().unwrap();
             shared.wanted.clear();
             shared.wanted.extend(self.missing.iter().map(|m| m.1));
+            shared.notify();
         }
 
         if overlay {
@@ -459,7 +476,7 @@ impl Scene {
             let width = title.chars().count().min(40) as f32 * 20.0;
             self.text(1860.0 - width, 38.0, 40.0, rgb(0x38BDF8, 1.0), 800.0, &title);
         }
-        self.menu_open += (if focus == Focus::Menu { 1.0 } else { 0.0 } - self.menu_open) * k;
+        approach(&mut self.menu_open, if focus == Focus::Menu { 1.0 } else { 0.0 }, k, 0.002);
         self.side_menu(focus, menu, section);
     }
 

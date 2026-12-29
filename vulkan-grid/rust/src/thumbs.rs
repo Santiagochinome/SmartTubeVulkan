@@ -1,7 +1,8 @@
 //! Cache de miniaturas: que capa de la textura tiene cada video y que hay que pedirle a Java.
 
 use std::collections::{HashSet, VecDeque};
-use std::sync::Mutex;
+use std::sync::{Condvar, Mutex};
+use std::time::Duration;
 
 pub const THUMB_W: u32 = 480;
 pub const THUMB_H: u32 = 270;
@@ -13,9 +14,14 @@ pub struct Shared {
     pub wanted: Vec<i32>,
     pub pending: Option<HashSet<i32>>,
     pub ready: VecDeque<(i32, Vec<u8>)>,
+    /// Cambia con cada superficie nueva: un hilo de la anterior no debe quedarse con pedidos de esta.
+    generation: u32,
 }
 
-pub static SHARED: Mutex<Shared> = Mutex::new(Shared { wanted: Vec::new(), pending: None, ready: VecDeque::new() });
+/// Avisa a los hilos de Java que hay algo para cargar.
+pub static MISSING: Condvar = Condvar::new();
+
+pub static SHARED: Mutex<Shared> = Mutex::new(Shared { wanted: Vec::new(), pending: None, ready: VecDeque::new(), generation: 0 });
 
 pub struct Cache {
     ids: [i32; LAYERS],
@@ -29,6 +35,8 @@ impl Cache {
         s.wanted.clear();
         s.ready.clear();
         s.pending = Some(HashSet::new());
+        s.generation += 1;
+        MISSING.notify_all();
         Cache { ids: [-1; LAYERS], used: [0; LAYERS], frame: 1 }
     }
 
@@ -53,16 +61,33 @@ impl Cache {
     }
 }
 
-/// Para Java: el proximo video a cargar, o -1 si no falta nada.
+impl Shared {
+    fn unrequested(&self) -> Option<i32> {
+        let pending = self.pending.as_ref()?;
+        self.wanted.iter().copied().find(|id| !pending.contains(id))
+    }
+
+    /// Lo llama la escena despues de actualizar `wanted`.
+    pub fn notify(&self) {
+        if self.unrequested().is_some() {
+            MISSING.notify_all();
+        }
+    }
+}
+
+/// Para Java: el proximo video a cargar. Espera hasta medio segundo y devuelve -1 si no falta nada.
 pub fn next_request() -> i32 {
     let mut s = SHARED.lock().unwrap();
-    let Shared { wanted, pending, .. } = &mut *s;
-    let Some(pending) = pending.as_mut() else { return -1 };
-    match wanted.iter().find(|id| !pending.contains(id)) {
-        Some(&id) => {
-            pending.insert(id);
-            id
+    if s.unrequested().is_none() {
+        let generation = s.generation;
+        s = MISSING.wait_timeout(s, Duration::from_millis(500)).unwrap().0;
+        if s.generation != generation {
+            return -1;
         }
-        None => -1,
     }
+    let Some(id) = s.unrequested() else { return -1 };
+    if let Some(pending) = s.pending.as_mut() {
+        pending.insert(id);
+    }
+    id
 }

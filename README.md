@@ -36,6 +36,9 @@ propia cuenta.
 - Videos que abren más rápido: los datos se piden por adelantado y la cabecera llega con el primer tramo.
 - Los videos empezados cargan directamente donde ibas, sin cargar antes el principio.
 - Salto de patrocinios (SponsorBlock) más preciso: revisa cada 250 ms.
+- En reposo casi no gasta procesador: solo dibuja cuando algo cambia.
+- El menú de un video (quitar, bloquear canal) actualiza la pantalla al momento.
+- Las filas solo se desplazan si hay más videos a la derecha.
 
 ## Más información
 

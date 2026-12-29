@@ -17,6 +17,7 @@ import com.liskovsoft.mediaserviceinterfaces.ContentService;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
+import com.liskovsoft.smartyoutubetv2.common.prefs.BlockedChannelData;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
@@ -34,6 +35,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -305,26 +307,32 @@ public class VulkanHomeActivity extends MotherActivity {
 
     private void publish(String message) {
         mMessage = message;
+        // los canales bloqueados (desde el menu o desde Ajustes) no se muestran
+        removeItems(item -> isBlocked(Video.from(item)));
         StringBuilder text = new StringBuilder();
-        text.append("W\t0\nS\t").append(mSection).append('\t').append(clean(mTitle))
+        text.append("W\t0\nS\t").append(mSection).append('\t').append(VulkanText.clean(mTitle))
                 .append("\nB\t").append(mBase).append("\nM\t").append(message).append('\n');
         for (RowData row : mRows) {
-            text.append("R\t").append(clean(row.title)).append('\n');
+            text.append("R\t").append(VulkanText.clean(row.title)).append('\n');
             for (int id : row.ids) {
                 MediaItem item = mItems.get(id);
-                text.append("V\t").append(id).append('\t').append(clean(item.getTitle()))
-                        .append('\t').append(clean(Video.from(item).getAuthor()))
-                        .append('\t').append(clean(item.getBadgeText()))
+                text.append("V\t").append(id).append('\t').append(VulkanText.clean(item.getTitle()))
+                        .append('\t').append(VulkanText.clean(Video.from(item).getAuthor()))
+                        .append('\t').append(VulkanText.clean(item.getBadgeText()))
                         .append('\t').append(watched(item)).append('\n');
             }
         }
         if (mSearching) {
-            text.append("Q\t").append(clean(mQuery)).append('\n');
+            text.append("Q\t").append(VulkanText.clean(mQuery)).append('\n');
             for (String entry : mList) {
-                text.append("K\t").append(mRecent ? 1 : 0).append('\t').append(clean(entry)).append('\n');
+                text.append("K\t").append(mRecent ? 1 : 0).append('\t').append(VulkanText.clean(entry)).append('\n');
             }
         }
         mGrid.publish(text.toString());
+    }
+
+    private boolean isBlocked(Video video) {
+        return BlockedChannelData.instance(this).containsChannel(video.getChannelIdOrName(), video.getAuthor());
     }
 
     /** Porcentaje visto: lo que dice YouTube, pisado por la posicion guardada en esta caja. */
@@ -459,10 +467,6 @@ public class VulkanHomeActivity extends MotherActivity {
         input.requestFocus();
     }
 
-    private static String clean(CharSequence text) {
-        return text == null ? "" : text.toString().replace('\t', ' ').replace('\n', ' ');
-    }
-
     @Override
     protected void onResume() {
         super.onResume();
@@ -544,8 +548,43 @@ public class VulkanHomeActivity extends MotherActivity {
             return false;
         }
         int id = mRows.get(cursor >> 16).ids.get(cursor & 0xFFFF);
-        VideoMenuPresenter.instance(this).showMenu(Video.from(mItems.get(id)));
+        VideoMenuPresenter.instance(this).showMenu(Video.from(mItems.get(id)), this::onVideoMenuAction);
         return true;
+    }
+
+    /** Lo que el menu quita de su lista (no me interesa, bloquear, borrar del historial...) sale tambien de aca. */
+    private void onVideoMenuAction(Video video, int action) {
+        boolean wholeChannel = action == VideoMenuPresenter.VideoMenuCallback.ACTION_REMOVE_AUTHOR
+                || (action == VideoMenuPresenter.VideoMenuCallback.ACTION_UNSUBSCRIBE && mSection == SUBSCRIPTIONS);
+        if (!wholeChannel && action != VideoMenuPresenter.VideoMenuCallback.ACTION_REMOVE
+                && action != VideoMenuPresenter.VideoMenuCallback.ACTION_REMOVE_FROM_PLAYLIST) {
+            return;
+        }
+        removeItems(item -> {
+            Video other = Video.from(item);
+            return wholeChannel ? TextUtils.equals(video.getAuthor(), other.getAuthor())
+                    : TextUtils.equals(video.videoId, other.videoId);
+        });
+        publish(mMessage);
+        schedulePrefetch();
+    }
+
+    private interface Removal {
+        boolean matches(MediaItem item);
+    }
+
+    private void removeItems(Removal removal) {
+        for (Iterator<RowData> rows = mRows.iterator(); rows.hasNext(); ) {
+            RowData row = rows.next();
+            for (Iterator<Integer> ids = row.ids.iterator(); ids.hasNext(); ) {
+                if (removal.matches(mItems.get(ids.next()))) {
+                    ids.remove();
+                }
+            }
+            if (row.ids.isEmpty()) {
+                rows.remove();
+            }
+        }
     }
 
     private void onOk() {

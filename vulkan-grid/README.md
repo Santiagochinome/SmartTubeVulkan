@@ -63,17 +63,21 @@ reproductor son los de SmartTube; el dibujo esta en `rust/`.
 - Si el primer tramo falla sin cabecera, se vuelve solo al metodo anterior. Forzarlo: `adb shell setprop log.tag.VKAPARTE DEBUG`. Comparar: `python vulkan-grid/comparar-apertura.py`.
 - Version anterior (APK y fuentes SABR): `vulkan-grid/antes-unir/`. No probado: videos en vivo (siguen el metodo anterior), Shorts.
 
+## Reposo y texto
+- Solo se dibuja si cambia la escena o llega una miniatura (`renderer.rs`); las animaciones terminan en su destino
+  (`approach`) y el titulo largo da 3 vueltas y se detiene. CPU quieto en el inicio: de 14 % a 1 % de un nucleo.
+- Los hilos de miniaturas esperan un aviso (`thumbs.rs`) en lugar de preguntar cada 15 ms.
+- `VulkanText.clean` cambia comillas, rayas y letras de adorno por Latin-1 y quita los emojis.
+- El menu de video quita de la pantalla lo que borra; los canales bloqueados no se muestran.
+
 ## Falta
-1. Que el menu de video actualice la grilla (bloquear un canal no quita sus tarjetas todavia).
-2. Avatar del canal en las tarjetas.
-3. Caracteres fuera de Latin-1 (emojis, comillas tipograficas) no se dibujan.
+1. Avatar del canal en las tarjetas (descartado por ahora).
+2. Emojis y alfabetos fuera de Latin-1 (japones, coreano...) no se muestran.
+3. Pantalla de respaldo sin Vulkan (pospuesto).
 4. Algunos cambios de Ajustes > Interfaz no aplican a la pantalla Vulkan.
 5. La copia se compila como release y solo para armv7.
 
-## Clonar
-`MediaServiceCore` se toma del repo original; nuestros cambios van en un parche (no se sube su historial: trae
-claves de prueba que GitHub bloquea). Sin el parche no compila.
-
-    git clone --recurse-submodules https://github.com/Santiagochinome/SmartTubeVulkan.git
-    cd SmartTubeVulkan
-    git -C MediaServiceCore apply ../vulkan-grid/mediaservicecore.patch
+## Sugeridos y ritmo del video
+- Sobre un video de 25 cuadros la caja actualiza la pantalla cada 40 ms (tambien en pausa); con 60, cada 16,7 ms.
+  Comprobado el 2026-12-29 con `SurfaceFlinger --latency`: ni el adelanto, ni el ahorro en reposo, ni MAILBOX,
+  `setFrameRate(60)` o mas imagenes lo cambian. MAILBOX solo hace que la app dibuje cuadros que no se muestran.
