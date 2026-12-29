@@ -1,0 +1,67 @@
+diff --git a/mediaserviceinterfaces/src/main/java/com/liskovsoft/mediaserviceinterfaces/data/MediaItem.java b/mediaserviceinterfaces/src/main/java/com/liskovsoft/mediaserviceinterfaces/data/MediaItem.java
+index ed0ab24c7..de608d35f 100644
+--- a/mediaserviceinterfaces/src/main/java/com/liskovsoft/mediaserviceinterfaces/data/MediaItem.java
++++ b/mediaserviceinterfaces/src/main/java/com/liskovsoft/mediaserviceinterfaces/data/MediaItem.java
+@@ -54,6 +54,7 @@ public interface MediaItem {
+     long getPublishedDate();
+     String getCardImageUrl();
+     String getBackgroundImageUrl();
++    String getChannelThumbnailUrl();
+     int getWidth();
+     int getHeight();
+     String getChannelId();
+diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/common/models/impl/mediaitem/BaseMediaItem.kt b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/common/models/impl/mediaitem/BaseMediaItem.kt
+index 7cb5ab354..77f65d049 100644
+--- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/common/models/impl/mediaitem/BaseMediaItem.kt
++++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/common/models/impl/mediaitem/BaseMediaItem.kt
+@@ -50,6 +50,7 @@ open class BaseMediaItem : MediaItem {
+     protected open val lengthText: String? = null
+     protected open val cardThumbImageUrl: String? = null
+     protected open val backgroundThumbImageUrl: String? = null
++    protected open val channelThumbnailUrlItem: String? = null
+     protected open val previewUrl: String? = null
+     protected open val playlistIdItem: String? = null
+     protected open val playlistIndexItem: Int? = null
+@@ -134,6 +135,10 @@ open class BaseMediaItem : MediaItem {
+         return _backgroundThumbImageUrl
+     }
+ 
++    override fun getChannelThumbnailUrl(): String? {
++        return channelThumbnailUrlItem
++    }
++
+     override fun getParams(): String? {
+         return _paramsItem
+     }
+diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/data/YouTubeMediaItem.java b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/data/YouTubeMediaItem.java
+index 6ca29d28e..f1e8980b6 100644
+--- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/data/YouTubeMediaItem.java
++++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/data/YouTubeMediaItem.java
+@@ -28,6 +28,7 @@ public class YouTubeMediaItem implements MediaItem {
+     private String mChannelId;
+     private String mPlaylistId;
+     private String mCardImageUrl;
++    private String mChannelThumbnailUrl;
+     private String mBackgroundImageUrl;
+     private String mContentType;
+     private boolean mIsLive;
+@@ -153,6 +154,7 @@ public class YouTubeMediaItem implements MediaItem {
+                 item.getShortViewCountText() != null ? item.getShortViewCountText() : item.getViewCountText(),
+                 item.getUpcomingEventText());
+         video.mCardImageUrl = YouTubeHelper.findOptimalResThumbnailUrl(item.getThumbnails());
++        video.mChannelThumbnailUrl = item.getChannelThumbnail();
+         video.mBackgroundImageUrl = YouTubeHelper.findHighResThumbnailUrl(item.getThumbnails());
+         video.mProductionDate = item.getPublishedDate();
+         video.mVideoId = item.getVideoId();
+@@ -349,6 +351,11 @@ public class YouTubeMediaItem implements MediaItem {
+         return mCardImageUrl;
+     }
+ 
++    @Override
++    public String getChannelThumbnailUrl() {
++        return mChannelThumbnailUrl;
++    }
++
+     public void setCardImageUrl(String cardImageUrl) {
+         mCardImageUrl = cardImageUrl;
+     }

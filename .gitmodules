@@ -3,5 +3,4 @@
 	url = https://github.com/yuliskov/SharedModules
 [submodule "MediaServiceCore"]
 	path = MediaServiceCore
-	url = https://github.com/Santiagochinome/YoutubeVulkan.git
-	branch = mediaservicecore
+	url = https://github.com/yuliskov/MediaServiceCore

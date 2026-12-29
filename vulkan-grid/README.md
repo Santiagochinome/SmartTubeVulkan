@@ -63,3 +63,11 @@ reproductor son los de SmartTube; el dibujo esta en `rust/`.
 3. Caracteres fuera de Latin-1 (emojis, comillas tipograficas) no se dibujan.
 4. Algunos cambios de Ajustes > Interfaz no aplican a la pantalla Vulkan.
 5. La copia se compila como release y solo para armv7.
+
+## Clonar
+`MediaServiceCore` se toma del repo original; nuestros cambios van en un parche (no se sube su historial: trae
+claves de prueba que GitHub bloquea). Sin el parche no compila.
+
+    git clone --recurse-submodules https://github.com/Santiagochinome/YoutubeVulkan.git
+    cd YoutubeVulkan
+    git -C MediaServiceCore apply ../vulkan-grid/mediaservicecore.patch
