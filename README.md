@@ -1,3 +1,38 @@
+# SmartTube Vulkan
+
+Versión personal de [SmartTube](https://github.com/yuliskov/SmartTube) para Android TV, con la pantalla de inicio
+dibujada en **Rust + Vulkan** y un estilo propio (Aero Glass con letras e iconos en píxeles). No es una app
+oficial de SmartTube ni de YouTube.
+
+![Pantalla de inicio, sección Juegos](vulkan-grid/capturas/inicio.png)
+![Menú lateral](vulkan-grid/capturas/menu.png)
+
+## Descargar
+
+**[SmartTube-Vulkan-armv7.apk](descargas/SmartTube-Vulkan-armv7.apk)** (unos 28 MB)
+
+- Solo para cajas y TV **armv7** con Vulkan. Probada en un equipo con Mali-G52, 1080p a 60 Hz.
+- Se instala como una app aparte ("SmartTube Vulkan"), sin pisar tu SmartTube.
+- Firmada con una clave de pruebas: instalar con `adb install -r SmartTube-Vulkan-armv7.apk` o con un
+  explorador de archivos.
+
+## Qué cambia respecto a SmartTube
+
+- Inicio, menú lateral, buscador y videos sugeridos dibujados con Vulkan.
+- Buscador propio con teclado, sugerencias y búsquedas recientes.
+- Los títulos largos se desplazan en la tarjeta seleccionada y hay un sonido al navegar.
+- Videos que abren más rápido: los datos se piden por adelantado y la cabecera llega con el primer tramo.
+- Salto de patrocinios (SponsorBlock) más preciso: revisa cada 250 ms.
+
+## Más información
+
+- Detalles, compilación y cómo clonar: [vulkan-grid/README.md](vulkan-grid/README.md)
+- Análisis y pendientes: [vulkan-grid/ANALISIS.md](vulkan-grid/ANALISIS.md)
+
+---
+
+*A continuación, el README original de SmartTube.*
+
 [<img src="images/badge_fdroid.png" alt="Get it on F-Droid" height="80">](https://f-droid.org/packages/app.smarttube.fdroid/)
 [<img src="images/badge_github.png" alt="Get it on GitHub" height="80">](https://github.com/yuliskov/SmartTube/releases)
 
