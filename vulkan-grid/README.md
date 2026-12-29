@@ -81,3 +81,5 @@ reproductor son los de SmartTube; el dibujo esta en `rust/`.
 - Sobre un video de 25 cuadros la caja actualiza la pantalla cada 40 ms (tambien en pausa); con 60, cada 16,7 ms.
   Comprobado el 2026-12-29 con `SurfaceFlinger --latency`: ni el adelanto, ni el ahorro en reposo, ni MAILBOX,
   `setFrameRate(60)` o mas imagenes lo cambian. MAILBOX solo hace que la app dibuje cuadros que no se muestran.
+- Al volver al inicio tras un video de 24 o 25 cuadros se reproduce `res/raw/vk_ritmo60.mp4` (0,5 s, 16x10 px, color
+  del fondo; `RateReset.java`). Sin el, el inicio se quedaba a ~27 ms por cuadro; con el, 16,8 ms (probado 2026-12-29).

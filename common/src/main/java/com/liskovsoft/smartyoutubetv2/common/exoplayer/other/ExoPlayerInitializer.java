@@ -87,6 +87,9 @@ public class ExoPlayerInitializer {
         return player;
     }
 
+    /** Cuadros por segundo del último video mostrado; la pantalla de inicio lo consulta al volver. */
+    public static volatile float sLastVideoFps;
+
     /** Registro para medir arranque y fluidez (etiqueta VKPLAY). */
     private static void logPlayback(SimpleExoPlayer player) {
         player.addAnalyticsListener(new AnalyticsListener() {
@@ -109,6 +112,9 @@ public class ExoPlayerInitializer {
             public void onDecoderInputFormatChanged(EventTime time, int trackType, Format format) {
                 android.util.Log.i("VKPLAY", "formato=" + format.sampleMimeType + " " + format.width + "x" + format.height
                         + " fps=" + format.frameRate);
+                if (format.sampleMimeType != null && format.sampleMimeType.startsWith("video/")) {
+                    sLastVideoFps = format.frameRate;
+                }
             }
         });
     }

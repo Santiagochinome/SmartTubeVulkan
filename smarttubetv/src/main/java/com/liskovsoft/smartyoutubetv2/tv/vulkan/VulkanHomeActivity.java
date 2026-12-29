@@ -14,6 +14,7 @@ import android.widget.EditText;
 
 
 import com.liskovsoft.mediaserviceinterfaces.ContentService;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.other.ExoPlayerInitializer;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences;
@@ -471,6 +472,16 @@ public class VulkanHomeActivity extends MotherActivity {
     protected void onResume() {
         super.onResume();
         mResumed = true;
+        // tras un video de 24 o 25 cuadros la caja Challenger se queda lenta hasta que se reproduce otra cosa
+        float fps = ExoPlayerInitializer.sLastVideoFps;
+        if (fps > 23 && fps < 26) {
+            mHandler.postDelayed(() -> {
+                if (mResumed) {
+                    ExoPlayerInitializer.sLastVideoFps = 0;
+                    RateReset.play(this);
+                }
+            }, 500);
+        }
         mPrefetched = null; // la cache pudo quedar con otro video
         schedulePrefetch();
         ViewManager.instance(this).addTop(this); // para volver aca al salir del reproductor

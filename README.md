@@ -40,6 +40,7 @@ propia cuenta.
 - El menú de un video (quitar, bloquear canal) actualiza la pantalla al momento.
 - Las filas solo se desplazan si hay más videos a la derecha.
 - Animación de carga propia, en píxeles.
+- En cajas que se quedan lentas tras un video de 24 o 25 cuadros, el inicio recupera la fluidez solo.
 
 ## Más información
 
