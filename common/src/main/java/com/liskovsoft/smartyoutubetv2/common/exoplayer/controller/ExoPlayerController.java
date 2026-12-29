@@ -48,6 +48,9 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     private final TrackSelectorManager mTrackSelectorManager;
     private final TrackInfoFormatter2 mTrackFormatter;
     private boolean mOnSourceChanged;
+    // Posicion pedida mientras se cambia de video: se aplica antes de cargar, no despues
+    private boolean mIsChangingSource;
+    private long mStartPositionMs;
     private WeakReference<Video> mVideo;
     private final PlayerEventListener mEventListener;
     private SimpleExoPlayer mPlayer;
@@ -150,8 +153,17 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         mTrackSelectorManager.setMergedSource(mediaSource instanceof MergingMediaSource);
         mTrackSelectorManager.invalidate();
         mOnSourceChanged = true;
+        mStartPositionMs = 0;
+        mIsChangingSource = true;
         mEventListener.onSourceChanged(getVideo());
-        mPlayer.prepare(mediaSource);
+        mIsChangingSource = false;
+
+        if (mStartPositionMs > 0) {
+            mPlayer.seekTo(mStartPositionMs);
+            mPlayer.prepare(mediaSource, false, true); // no volver al principio
+        } else {
+            mPlayer.prepare(mediaSource);
+        }
     }
 
     public long getPositionMs() {
@@ -169,7 +181,9 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     public void setPositionMs(long positionMs) {
         // NOTE: Url list videos at load stage has undefined (-1) duration
         // NOTE: Avoid to check live streams duration here as ones may have undefined (-1) duration on loading stage.
-        if (mPlayer != null && positionMs >= 0) {
+        if (mIsChangingSource) {
+            mStartPositionMs = positionMs;
+        } else if (mPlayer != null && positionMs >= 0) {
             mPlayer.seekTo(positionMs);
         }
     }

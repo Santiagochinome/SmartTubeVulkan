@@ -65,3 +65,50 @@ index 6ca29d28e..f1e8980b6 100644
      public void setCardImageUrl(String cardImageUrl) {
          mCardImageUrl = cardImageUrl;
      }
+diff --git a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/internal/FormatInfoWrapper.kt b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/internal/FormatInfoWrapper.kt
+index 19599106a..c51af1a62 100644
+--- a/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/internal/FormatInfoWrapper.kt
++++ b/youtubeapi/src/main/java/com/liskovsoft/youtubeapi/service/internal/FormatInfoWrapper.kt
+@@ -14,7 +14,9 @@ import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService
+ 
+ internal object FormatInfoWrapper {
+     private enum class ProviderType { INNERTUBE, LEGACY }
+-    private var mCachedFormatInfo: MediaItemFormatInfo? = null
++    // Varios, no uno solo: al cambiar de video se pide el anterior (historial) y borraba el adelantado
++    private const val CACHE_SIZE = 3
++    private val mCache = ArrayDeque<MediaItemFormatInfo>()
+     private val mInnertubeProvider: (AppClient, String, String?) -> MediaItemFormatInfo? =
+         { client, videoId, clickTrackingParams -> getFormatInfoInnertube(client, videoId, clickTrackingParams) }
+     private val mLegacyProvider: (AppClient, String, String?) -> MediaItemFormatInfo? =
+@@ -91,7 +93,7 @@ internal object FormatInfoWrapper {
+ 
+     @JvmStatic
+     fun invalidateCache() {
+-        mCachedFormatInfo = null
++        mCache.clear()
+     }
+ 
+     @JvmStatic
+@@ -169,16 +171,19 @@ internal object FormatInfoWrapper {
+     }
+ 
+     private fun getCachedFormatInfo(videoId: String?): MediaItemFormatInfo? {
+-        return mCachedFormatInfo?.takeIf { videoId != null && it.getVideoId() == videoId && it.isCacheActual() }
++        return mCache.firstOrNull { videoId != null && it.getVideoId() == videoId && it.isCacheActual() }
+     }
+ 
+     private fun setCachedFormatInfo(formatInfo: MediaItemFormatInfo?, clickTrackingParams: String?) {
+         if (formatInfo == null || formatInfo.isUnplayable()) {
+-            mCachedFormatInfo = null
+             return
+         }
+ 
+-        mCachedFormatInfo = formatInfo
++        mCache.removeAll { it.getVideoId() == formatInfo.getVideoId() }
++        mCache.addFirst(formatInfo)
++        while (mCache.size > CACHE_SIZE) {
++            mCache.removeLast()
++        }
+         formatInfo.setClickTrackingParams(clickTrackingParams)
+     }
+ 

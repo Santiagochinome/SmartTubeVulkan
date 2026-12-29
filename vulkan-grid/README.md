@@ -52,6 +52,12 @@ reproductor son los de SmartTube; el dibujo esta en `rust/`.
 - SponsorBlock revisa cada 250 ms (antes 1 s).
 - Saltos: 0,6 a 2 s en volver a reproducir, sobre todo por red; bajar `bufferForPlaybackMs` no mostro mejora y se dejo en 2500. Medir con `vulkan-grid/medir-salto.sh` (log `VKPLAY`).
 
+- La posicion guardada (de la caja o de la cuenta) se fija antes de cargar (`restoreStartPosition`): saltar despues
+  descartaba la primera carga. Mismo video, 10 aperturas de cada forma: mediana 3,59 s contra 2,26 s.
+- Los sugeridos tambien adelantan el pedido, y se guardan los datos de 3 videos (`FormatInfoWrapper`): con uno solo,
+  anotar el historial del anterior borraba el adelantado. Sugerido a primer cuadro: de ~5,5 s a ~2 s.
+- El siguiente video ya lo adelanta SmartTube (`preloadNextVideoIfNeeded`). Desglose: `python vulkan-grid/medir-pasos.py`.
+
 ## Cabecera y primer tramo juntos
 - Al arrancar un video (no en vivo) no se pide la cabecera aparte (`createFirstMediaRequest`, `DefaultSabrChunkSource`). Mediana 2,69 s contra 3,45 s (6 aperturas de cada uno).
 - Si el primer tramo falla sin cabecera, se vuelve solo al metodo anterior. Forzarlo: `adb shell setprop log.tag.VKAPARTE DEBUG`. Comparar: `python vulkan-grid/comparar-apertura.py`.

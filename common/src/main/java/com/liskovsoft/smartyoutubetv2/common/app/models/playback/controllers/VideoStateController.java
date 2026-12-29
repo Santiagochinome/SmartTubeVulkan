@@ -295,6 +295,33 @@ public class VideoStateController extends BasePlayerController {
     public void onSourceChanged(Video item) {
         // At this stage video isn't loaded yet. So format switch isn't take any resources.
         restoreFormats();
+        restoreStartPosition();
+    }
+
+    /**
+     * La posicion guardada se fija antes de cargar: saltar despues descarta lo que ya se estaba bajando.
+     */
+    private void restoreStartPosition() {
+        Video item = getVideo();
+
+        if (getPlayer() == null || item == null || item.isLive || item.pendingPosMs > 0) {
+            return;
+        }
+
+        State state = getStateService().getByVideoId(item.videoId);
+
+        // Igual que restorePosition: si lo guardado en la caja quedo viejo, vale la posicion de la cuenta
+        // (la duracion sale de la tarjeta: el reproductor todavia no la sabe)
+        if (isStateOutdated(state, item)) {
+            if (item.getDurationMs() > MUSIC_VIDEO_MAX_DURATION_MS) {
+                state = new State(item, item.getPositionMs());
+            }
+        }
+
+        if (state != null && state.positionMs > 0
+                && (state.durationMs > 0 ? state.durationMs : item.getDurationMs()) - state.positionMs > 5_000) {
+            getPlayer().setPositionMs(state.positionMs);
+        }
     }
 
     @Override
@@ -571,7 +598,8 @@ public class VideoStateController extends BasePlayerController {
         }
 
         // Do I need to check that item isn't live? (state != null && !item.isLive)
-        if (state != null) {
+        // Saltar a donde ya estamos tambien descarta la carga en curso
+        if (state != null && Math.abs(state.positionMs - getPlayer().getPositionMs()) > 500) {
             getPlayer().setPositionMs(state.positionMs);
         }
 

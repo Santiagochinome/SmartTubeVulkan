@@ -2,6 +2,9 @@ package com.liskovsoft.smartyoutubetv2.tv.vulkan;
 
 import android.app.Activity;
 import android.util.Log;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -10,6 +13,7 @@ import android.view.ViewParent;
 import androidx.leanback.widget.BaseCardView;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackFragment;
 
 import java.util.ArrayList;
@@ -24,6 +28,8 @@ public class SuggestionsOverlay {
     private final List<List<Integer>> mRows = new ArrayList<>();
     private VulkanGridView mGrid;
     private String mVideoId;
+    private final Handler mHandler = new Handler(Looper.getMainLooper());
+    private final Runnable mPrefetch = this::prefetchFocused;
     private int mBase;
     private int mGeneration;
     private boolean mOkDown;
@@ -71,6 +77,7 @@ public class SuggestionsOverlay {
                         NavigationBlip.play();
                     }
                     loadMoreIfNeeded();
+                    schedulePrefetch();
                 }
             }
             return true;
@@ -148,6 +155,7 @@ public class SuggestionsOverlay {
         publish();
         mActivity.addContentView(mGrid, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        schedulePrefetch();
         return true;
     }
 
@@ -157,6 +165,7 @@ public class SuggestionsOverlay {
             ViewGroup parent = (ViewGroup) grid.getParent();
             mGrid = null;
             mOkDown = false;
+            mHandler.removeCallbacks(mPrefetch);
             if (parent != null) {
                 parent.removeView(grid);
             }
@@ -188,6 +197,21 @@ public class SuggestionsOverlay {
         }
         Log.i("VKGRID", "sugeridos: " + videos.size() + " filas");
         mGrid.publish(text.toString());
+    }
+
+    private void schedulePrefetch() {
+        mHandler.removeCallbacks(mPrefetch);
+        mHandler.postDelayed(mPrefetch, 400); // solo si el foco se queda quieto
+    }
+
+    /** Pide los datos del video enfocado antes de que se pulse OK (como en la grilla de inicio). */
+    private void prefetchFocused() {
+        Video video = mGrid != null ? selected() : null;
+        if (video != null && video.videoId != null && !video.isLive) {
+            long start = SystemClock.elapsedRealtime();
+            MediaServiceManager.instance().loadFormatInfo(video, info ->
+                    Log.i("VKGRID", "sugerido adelantado en " + (SystemClock.elapsedRealtime() - start) + " ms"));
+        }
     }
 
     private Video selected() {

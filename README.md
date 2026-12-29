@@ -34,6 +34,7 @@ propia cuenta.
 - Buscador propio con teclado, sugerencias y búsquedas recientes.
 - Los títulos largos se desplazan en la tarjeta seleccionada y hay un sonido al navegar.
 - Videos que abren más rápido: los datos se piden por adelantado y la cabecera llega con el primer tramo.
+- Los videos empezados cargan directamente donde ibas, sin cargar antes el principio.
 - Salto de patrocinios (SponsorBlock) más preciso: revisa cada 250 ms.
 
 ## Más información
