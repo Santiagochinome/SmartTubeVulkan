@@ -23,7 +23,7 @@ reproductor son los de SmartTube; el dibujo esta en `rust/`.
 - "Cuenta" abre el inicio de sesion de SmartTube. Probado con sesion: Inicio, Suscripciones, Historial.
 - Mantener OK abre el menu de video de SmartTube. Cerca del final de una fila o grilla se pide mas.
 
-- Barra de "ya visto" (YouTube + posicion guardada en la caja), puntos suspensivos y "Ajustes" en el menu.
+- Barra de "ya visto" (de la cuenta + posicion guardada en la caja), puntos suspensivos y "Ajustes" en el menu.
 
 ## Sugeridos en el reproductor
 - Bajar desde los controles abre una fila Vulkan transparente sobre el video (`SuggestionsOverlay.java`),
@@ -40,10 +40,10 @@ reproductor son los de SmartTube; el dibujo esta en `rust/`.
 - Titulo largo: se desplaza solo en la tarjeta seleccionada, con 1 s de pausa (`marquee` en `scene.rs`).
 - Menu lateral con iconos en pixel art (`ICONS` en `scene.rs`, 11x11).
 - Blip al mover el foco (`NavigationBlip.java`, `res/raw/aero_nav_blip.wav`); en los topes no suena porque `nativeKey` devuelve false.
-- En Inicio, arriba a la derecha va el logo de YouTube en pixeles (`LOGO` en `scene.rs`); las otras secciones muestran su nombre.
+- En Inicio, arriba a la derecha va el logo en pixeles (`LOGO` en `scene.rs`); las otras secciones muestran su nombre.
 
 ## Busqueda
-- Pantalla propia (`search_screen` en `scene.rs`, estado `Search` en `data.rs`, logica en `VulkanHomeActivity`): teclado, sugerencias de YouTube y hasta 8 recientes (prefs `vulkan_search`).
+- Pantalla propia (`search_screen` en `scene.rs`, estado `Search` en `data.rs`, logica en `VulkanHomeActivity`): teclado, sugerencias del servicio y hasta 8 recientes (prefs `vulkan_search`).
 - `MICRO` abre el teclado del sistema, que tiene dictado.
 - Version anterior de los archivos en `vulkan-grid/antes-busqueda/`.
 
