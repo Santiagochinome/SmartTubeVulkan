@@ -39,6 +39,7 @@ propia cuenta.
 - En reposo casi no gasta procesador: solo dibuja cuando algo cambia.
 - El menú de un video (quitar, bloquear canal) actualiza la pantalla al momento.
 - Las filas solo se desplazan si hay más videos a la derecha.
+- Animación de carga propia, en píxeles.
 
 ## Más información
 
