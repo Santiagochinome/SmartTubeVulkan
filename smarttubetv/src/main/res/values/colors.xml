@@ -23,6 +23,15 @@
     <color name="card_default_background_dark">#004B53</color>
     <color name="card_default_text">#FFFFFF</color>
 
+    <!-- MOD: on-screen search keyboard colors -->
+    <color name="keyboard_panel_background">#E6161616</color>
+    <color name="keyboard_key_background">#332F2F2F</color>
+    <color name="keyboard_key_background_focused">#FFFFFF</color>
+    <color name="keyboard_key_text">#FFFFFF</color>
+    <color name="keyboard_key_text_focused">#000000</color>
+    <color name="keyboard_action_key_background">#CC0000</color>
+    <color name="keyboard_action_key_background_focused">#FF3B30</color>
+
     <!-- Browse fragment colors -->
     <color name="shelf_background">#282828</color>
     <color name="shelf_background_dark">#131313</color>
@@ -45,6 +54,26 @@
     <!-- Blue color scheme -->
     <color name="scheme_blue_background">#33B5E5</color>
     <color name="scheme_blue_background_dark">#207EA1</color>
+
+    <!-- Aero Glass color scheme (own identity: neo-skeuomorphism / glassmorphism,
+         a modern take on Frutiger Aero). Dark navy/teal base with cyan-violet
+         "blobs" implied behind glass panels; accent is a glossy sky-cyan. -->
+    <color name="scheme_aero_background">#0B1220</color>
+    <color name="scheme_aero_background_dark">#0F1F2E</color>
+    <color name="scheme_aero_shelf_background_dark">#0A111C</color>
+    <color name="scheme_aero_card_background_dark">#121A2C</color>
+    <color name="scheme_aero_accent">#38BDF8</color>
+    <color name="scheme_aero_accent_dark">#0EA5C9</color>
+    <color name="scheme_aero_glass_surface">#26FFFFFF</color>
+    <color name="scheme_aero_glass_surface_top">#40FFFFFF</color>
+    <color name="scheme_aero_glass_surface_selected">#262E42</color>
+    <color name="scheme_aero_glass_surface_top_selected">#5938BDF8</color>
+    <color name="scheme_aero_glass_border">#4DFFFFFF</color>
+    <color name="scheme_aero_text_secondary">#9FB3C8</color>
+    <color name="card_selected_background_aero">#D7F3FF</color>
+    <color name="scheme_aero_badge_glass">#A6000000</color>
+    <color name="scheme_aero_badge_border">#59FFFFFF</color>
+    <color name="scheme_aero_selected_text">#F2FBFF</color>
 
     <!-- Vineyard -->
     <color name="black_87pc">#77000000</color>

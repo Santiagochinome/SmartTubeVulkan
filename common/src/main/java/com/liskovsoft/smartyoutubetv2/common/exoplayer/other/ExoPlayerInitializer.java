@@ -10,6 +10,9 @@ import com.google.android.exoplayer2.DefaultRenderersFactory;
 import com.google.android.exoplayer2.ExoPlayerFactory;
 import com.google.android.exoplayer2.SeekParameters;
 import com.google.android.exoplayer2.SimpleExoPlayer;
+import com.google.android.exoplayer2.Format;
+import com.google.android.exoplayer2.analytics.AnalyticsListener;
+import android.view.Surface;
 import com.google.android.exoplayer2.audio.AudioAttributes;
 import com.google.android.exoplayer2.drm.DefaultDrmSessionManager;
 import com.google.android.exoplayer2.drm.DrmSessionManager;
@@ -79,7 +82,35 @@ public class ExoPlayerInitializer {
 
         mPlayer = player;
 
+        logPlayback(player);
+
         return player;
+    }
+
+    /** Registro para medir arranque y fluidez (etiqueta VKPLAY). */
+    private static void logPlayback(SimpleExoPlayer player) {
+        player.addAnalyticsListener(new AnalyticsListener() {
+            @Override
+            public void onRenderedFirstFrame(EventTime time, Surface surface) {
+                android.util.Log.i("VKPLAY", "primer_cuadro");
+            }
+
+            @Override
+            public void onDroppedVideoFrames(EventTime time, int dropped, long elapsedMs) {
+                android.util.Log.i("VKPLAY", "perdidos=" + dropped + " en_ms=" + elapsedMs);
+            }
+
+            @Override
+            public void onDecoderInitialized(EventTime time, int trackType, String name, long tookMs) {
+                android.util.Log.i("VKPLAY", "decodificador=" + name + " ms=" + tookMs);
+            }
+
+            @Override
+            public void onDecoderInputFormatChanged(EventTime time, int trackType, Format format) {
+                android.util.Log.i("VKPLAY", "formato=" + format.sampleMimeType + " " + format.width + "x" + format.height
+                        + " fps=" + format.frameRate);
+            }
+        });
     }
 
     private static AudioAttributes getAudioAttributes() {

@@ -719,11 +719,16 @@ public class BrowseSupportFragment extends BaseSupportFragment {
 
     BrowseFrameLayout mBrowseFrame;
     private ScaleFrameLayout mScaleFrameLayout;
+    // MOD: the dock hosting the headers fragment; its own width (not the child's margin)
+    // is what controls the collapsed icon-only rail, so the icon (left side) stays visible.
+    private View mHeadersDock;
     boolean mHeadersBackStackEnabled = true;
     String mWithHeadersBackStackName;
     boolean mShowingHeaders = true;
     boolean mCanShowHeaders = true;
     private int mContainerListMarginStart;
+    // MOD: how wide the sidebar stays when unfocused (icon-only rail), instead of 0.
+    private int mHeadersCollapsedWidth;
     private int mContainerListAlignTop;
     private boolean mMainFragmentScaleEnabled = true;
     OnItemViewSelectedListener mExternalOnItemViewSelectedListener;
@@ -1189,6 +1194,8 @@ public class BrowseSupportFragment extends BaseSupportFragment {
                 R.styleable.LeanbackTheme_browseRowsMarginTop, context.getResources()
                 .getDimensionPixelSize(R.dimen.lb_browse_rows_margin_top));
         ta.recycle();
+        mHeadersCollapsedWidth = context.getResources()
+                .getDimensionPixelSize(R.dimen.mod_browse_headers_collapsed_width);
 
         readArguments(getArguments());
 
@@ -1303,6 +1310,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         // MOD: touch support improvements. Show side bar by clicking on the left padding area.
         View dock = root.findViewById(R.id.browse_headers_dock);
         dock.setOnClickListener(v -> startHeadersTransitionInternal(true));
+        mHeadersDock = dock;
 
         if (mBrandColorSet) {
             mHeadersSupportFragment.setBackgroundColor(mBrandColor);
@@ -1451,20 +1459,34 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         View containerList;
         containerList = mHeadersSupportFragment.getView();
         lp = (MarginLayoutParams) containerList.getLayoutParams();
-        lp.setMarginStart(onScreen ? 0 : -mContainerListMarginStart);
+        // MOD: the child itself always starts at its dock's left edge now (never shifted by
+        // margin); what changes is the dock's own width, below, clipping to a narrow rail.
+        lp.setMarginStart(0);
         containerList.setLayoutParams(lp);
+
+        if (mHeadersDock != null) {
+            ViewGroup.LayoutParams dockParams = mHeadersDock.getLayoutParams();
+            dockParams.width = onScreen
+                    ? ViewGroup.LayoutParams.WRAP_CONTENT
+                    : mHeadersCollapsedWidth;
+            mHeadersDock.setLayoutParams(dockParams);
+        }
     }
 
     void showHeaders(boolean show) {
         if (DEBUG) Log.v(TAG, "showHeaders " + show);
-        mHeadersSupportFragment.setHeadersEnabled(show);
+        // MOD: keep the row icons visible (not INVISIBLE) even when headers aren't focused,
+        // since they now stay partly on screen as a collapsed icon-only rail instead of
+        // sliding fully off screen.
+        mHeadersSupportFragment.setHeadersEnabled(true);
         setHeadersOnScreen(show);
         expandMainFragment(!show);
     }
 
     private void expandMainFragment(boolean expand) {
         MarginLayoutParams params = (MarginLayoutParams) mScaleFrameLayout.getLayoutParams();
-        params.setMarginStart(!expand ? mContainerListMarginStart : 0);
+        // MOD: leave room for the collapsed icon-only rail instead of using the full width.
+        params.setMarginStart(!expand ? mContainerListMarginStart : mHeadersCollapsedWidth);
         mScaleFrameLayout.setLayoutParams(params);
         mMainFragmentAdapter.setExpand(expand);
 

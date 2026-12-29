@@ -71,3 +71,10 @@ tmp/
 fabric.properties
 *BAK.java
 hs_err_pid*.log
+
+# vulkan-grid: compilados y copias locales
+vulkan-grid/rust/target/
+smarttubetv/src/main/jniLibs/
+vulkan-grid/antes-*/
+*.antes-aero
+/_show_kb.png

@@ -41,24 +41,44 @@
             android:visibility="gone" />
     </LinearLayout>
 
-    <FrameLayout android:layout_width="wrap_content"
-                 android:layout_height="wrap_content"
-                 android:layout_gravity="center_vertical">
-        <ImageView
-            android:id="@+id/title_badge"
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/lb_browse_title_icon_height"
-            android:maxWidth="@dimen/lb_browse_title_icon_max_width"
-            android:layout_marginStart="@dimen/search_bar_right_items_margin"
-            android:adjustViewBounds="true"
-            android:src="@null"
-            android:visibility="gone"
-            style="?attr/browseTitleIconStyle"/>
+    <LinearLayout android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_gravity="center_vertical"
+                  android:layout_marginStart="@dimen/search_bar_right_items_margin"
+                  android:orientation="horizontal">
 
+        <FrameLayout android:layout_width="wrap_content"
+                     android:layout_height="wrap_content"
+                     android:layout_gravity="center_vertical">
+            <ImageView
+                android:id="@+id/title_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/lb_browse_title_icon_height"
+                android:maxWidth="@dimen/lb_browse_title_icon_max_width"
+                android:adjustViewBounds="true"
+                android:src="@null"
+                android:visibility="gone"
+                style="?attr/browseTitleIconStyle"/>
+
+            <TextView
+                android:id="@+id/title_text"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/lb_browse_title_height"
+                style="?attr/browseTitleTextStyle"/>
+        </FrameLayout>
+
+        <!-- MOD: static "YouTube" wordmark shown next to the badge icon -->
         <TextView
-            android:id="@+id/title_text"
+            android:id="@+id/title_wordmark"
             android:layout_width="wrap_content"
-            android:layout_height="@dimen/lb_browse_title_height"
-            style="?attr/browseTitleTextStyle"/>
-    </FrameLayout>
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="8dp"
+            android:text="YouTube"
+            android:textColor="@android:color/white"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:fontFamily="@font/outfit_semibold"
+            android:visibility="gone"/>
+    </LinearLayout>
 </LinearLayout>

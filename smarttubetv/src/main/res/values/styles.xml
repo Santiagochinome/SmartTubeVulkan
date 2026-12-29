@@ -7,6 +7,68 @@
     <attr name="cardSelectedBackground" format="reference"/>
     <attr name="cardProgressStyle" format="reference"/>
     <attr name="appLogo" format="reference"/>
+    <!-- Aero Glass only: left undefined (resolves to 0) for every other color scheme, so
+         VideoCardPresenter falls back to the old flat cardDefaultBackground/cardSelectedBackground
+         colors there untouched. -->
+    <attr name="cardInfoDefaultBackground" format="reference"/>
+    <attr name="cardInfoSelectedBackground" format="reference"/>
+    <attr name="cardCornerBracket" format="reference"/>
+    <attr name="cardBadgeBackground" format="reference"/>
+    <!-- Aero Glass only: the stock cardSelectedTextColor (dark grey) assumes a light/white
+         selected-card background, as the other 8 schemes use. Aero Glass's selected card is a
+         dark translucent glass panel, so dark-grey-on-dark-navy text is nearly invisible there. -->
+    <attr name="cardSelectedTextColor" format="reference"/>
+    <!-- Aero Glass only: real rounded-corner clip + elevation shadow on cards (native,
+         outline-based — cheap, not a blur). Left undefined elsewhere, same as the attrs above.
+         Named aero*/not card*: androidx.cardview already defines cardElevation/cardCornerRadius
+         as format="dimension", and redeclaring those names with format="reference" here breaks
+         the resource merge. -->
+    <attr name="aeroCardCornerRadius" format="reference"/>
+    <attr name="aeroCardElevation" format="reference"/>
+    <attr name="aeroCardElevationSelected" format="reference"/>
+    <!-- Aero Glass only: soft light sheen drawn over the top of the thumbnail. -->
+    <attr name="cardThumbnailGloss" format="reference"/>
+    <!-- Aero Glass only: short UI blip played when a card becomes focused while navigating the
+         grid, reinforcing the retro terminal/HUD identity (VT323 + Space Mono). Resolves to 0
+         (no sound, no SoundPool created) for every other color scheme. -->
+    <attr name="cardNavigationSound" format="reference"/>
+
+    <!-- Global (all color schemes): the real, actually-rendered card title/content text
+         styles. lb_image_card_view.xml's info_field is a bare container — stock ImageCardView
+         fills it at runtime from imageCardViewTitleStyle/imageCardViewContentStyle, inflating
+         lb_image_card_view_themed_title.xml / _content.xml. (lb_video_card_view.xml, a
+         different, unrelated layout, is NOT what's on screen for these cards — fonts/colors
+         set there have no visible effect.) -->
+    <style name="Widget.App.ImageCardView.TitleStyle" parent="Widget.Leanback.ImageCardView.TitleStyle">
+        <!-- VT323 (pixel/CRT terminal font) — visually much smaller than its nominal size at
+             the same sp value as Outfit/Inter, hence the textSize bump. -->
+        <item name="android:fontFamily">@font/vt323</item>
+        <item name="android:textSize">19sp</item>
+    </style>
+    <style name="Widget.App.ImageCardView.ContentStyle" parent="Widget.Leanback.ImageCardView.ContentStyle">
+        <!-- VT323, see note above. -->
+        <item name="android:fontFamily">@font/vt323</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <!-- MOD: on-screen search keyboard key -->
+    <style name="KeyboardKey">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">3dp</item>
+        <item name="android:layout_marginEnd">3dp</item>
+        <item name="android:gravity">center</item>
+        <!-- MOD: no textAllCaps — letters show lowercase/uppercase to match what they
+             actually type (see mKeyboardUppercase in SearchSupportFragment), instead of
+             always looking capitalized regardless of the current case mode. -->
+        <item name="android:textSize">20sp</item>
+        <item name="android:textColor">@color/keyboard_key_text_color</item>
+        <item name="android:background">@drawable/keyboard_key_bg</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusableInTouchMode">false</item>
+    </style>
 
     <!-- Increase spacing between items in GridView -->
     <style name="GridViewStyle" parent="Widget.Leanback.GridItems.VerticalGridView">
@@ -17,11 +79,43 @@
     <!-- Increase spacing between items in RowView -->
     <style name="RowViewStyle" parent="Widget.Leanback.Row.HorizontalGridView">
         <item name="android:horizontalSpacing">@dimen/grid_item_horizontal_spacing</item>
+        <!-- MOD: gap between a row's own stacked sub-rows when it uses setNumRows() > 1
+             (search results) — see row_vertical_spacing in dimens.xml for why. -->
+        <item name="android:verticalSpacing">@dimen/row_vertical_spacing</item>
     </style>
 
     <!-- Decrease header spacing in BrowseView -->
+    <!-- MOD: also override paddingStart (leanback default: 56dp, via browsePaddingStart/
+         lb_browse_padding_start) down to 28dp. That padding is what pushes the sidebar
+         icon away from the screen's left edge in BOTH the expanded (labeled) and collapsed
+         (icon-only) states; shrinking it lets the collapsed icon rail
+         (mod_browse_headers_collapsed_width, dimens.xml) be narrower too, freeing up space
+         for the video cards, at the cost of the expanded menu's pill sitting a bit closer
+         to the left edge than before. -->
     <style name="BrowseHeaderStyle" parent="Widget.Leanback.Headers.VerticalGridView">
         <item name="android:verticalSpacing">@dimen/browse_headers_vertical_spacing</item>
+        <item name="android:paddingStart">16dp</item>
+        <!-- MOD: the sidebar is scroll-anchored so the SELECTED row always sits at a fixed
+             y (lb_browse_rows_margin_top, dimens.xml) from the top of this view,
+             unaffected by padding (see WindowAlignment#calculateKeyline, which uses the raw
+             view size, not the padded content box). When a row further down the list is
+             selected (e.g. "Music"), the 1-2 rows just above it scroll up past y=0 and bleed
+             into the title bar (avatar/search bar), since nothing clipped that area before.
+             Reusing the same dimen as paddingTop here clips that away (RecyclerView's default
+             clipToPadding=true) without changing where the selected row itself lands. -->
+        <item name="android:paddingTop">@dimen/lb_browse_rows_margin_top</item>
+    </style>
+
+    <!-- MOD: the title row (account avatar + search bar) also used the shared
+         browsePaddingStart (56dp) by default, same as the player's transport controls row.
+         Override it here, independently, so the avatar's horizontal center lines up with
+         the sidebar icons' column (see BrowseHeaderStyle above) without touching the
+         player's own padding. 16dp here + half the avatar's 52dp width (26dp) = 42dp
+         center, matching 16dp (BrowseHeaderStyle pad) + 10dp (header_pill pad) + 16dp
+         (half the 32dp icon) = 42dp. -->
+    <style name="BrowseTitleViewStyle" parent="Widget.Leanback.TitleView">
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:background">@drawable/title_bar_scrim</item>
     </style>
 
     <!-- Color scheme: Teal (Default) -->
@@ -36,6 +130,8 @@
         <item name="android:colorAccent" tools:targetApi="21">@color/fastlane_background</item>
         <item name="itemsVerticalGridStyle">@style/GridViewStyle</item>
         <item name="rowHorizontalGridStyle">@style/RowViewStyle</item>
+        <item name="imageCardViewTitleStyle">@style/Widget.App.ImageCardView.TitleStyle</item>
+        <item name="imageCardViewContentStyle">@style/Widget.App.ImageCardView.ContentStyle</item>
         <!-- Disable activity transition animations -->
         <item name="android:windowAnimationStyle">@null</item>
         <!-- Make activity fullscreen -->
@@ -58,7 +154,10 @@
         <item name="android:colorAccent" tools:targetApi="21">@color/fastlane_background</item>
         <item name="itemsVerticalGridStyle">@style/GridViewStyle</item>
         <item name="rowHorizontalGridStyle">@style/RowViewStyle</item>
+        <item name="imageCardViewTitleStyle">@style/Widget.App.ImageCardView.TitleStyle</item>
+        <item name="imageCardViewContentStyle">@style/Widget.App.ImageCardView.ContentStyle</item>
         <item name="headersVerticalGridStyle">@style/BrowseHeaderStyle</item>
+        <item name="browseTitleViewStyle">@style/BrowseTitleViewStyle</item>
         <!-- Disable activity transition animations -->
         <item name="android:windowAnimationStyle">@null</item>
         <!-- Make activity fullscreen -->
@@ -248,4 +347,59 @@
         <item name="cardSelectedBackground">@color/card_selected_background_white_grey</item>
     </style>
     <!--  End Color scheme: Dark Blue (OLED)  -->
+
+    <!--  Color scheme: Aero Glass (own identity, not a YouTube clone) -->
+    <style name="App.Theme.AeroGlass.Player" parent="App.Theme.Leanback.Player">
+        <item name="playbackProgressPrimaryColor">@color/scheme_aero_accent</item>
+        <item name="playbackProgressSecondaryColor">@color/scheme_aero_text_secondary</item>
+        <item name="playbackControlsIconHighlightColor">@color/scheme_aero_accent</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.Aero</item>
+        <item name="shelfBackground">@color/scheme_aero_shelf_background_dark</item>
+        <item name="cardDefaultBackground">@color/scheme_aero_card_background_dark</item>
+        <item name="cardSelectedBackground">@color/card_selected_background_aero</item>
+        <item name="android:colorAccent" tools:targetApi="21">@color/scheme_aero_accent</item>
+        <item name="cardInfoDefaultBackground">@drawable/card_info_glass_default</item>
+        <item name="cardInfoSelectedBackground">@drawable/card_info_glass_selected</item>
+        <item name="cardCornerBracket">@drawable/ic_corner_bracket</item>
+        <item name="cardBadgeBackground">@drawable/badge_background_glass</item>
+        <item name="cardSelectedTextColor">@color/scheme_aero_selected_text</item>
+        <item name="aeroCardCornerRadius">@dimen/aero_card_corner_radius</item>
+        <item name="aeroCardElevation">@dimen/aero_card_elevation</item>
+        <item name="aeroCardElevationSelected">@dimen/aero_card_elevation_selected</item>
+        <item name="cardThumbnailGloss">@drawable/aero_thumbnail_gloss</item>
+        <item name="cardNavigationSound">@raw/aero_nav_blip</item>
+    </style>
+    <style name="App.Theme.AeroGlass.Browse" parent="App.Theme.Leanback.Browse">
+        <item name="android:windowBackground">@drawable/aero_shelf_background</item>
+        <item name="brandColor">@color/scheme_aero_background_dark</item>
+        <item name="brandAccentColor">@color/scheme_aero_accent</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.Aero</item>
+        <item name="shelfBackground">@drawable/aero_shelf_background</item>
+        <item name="cardDefaultBackground">@color/scheme_aero_card_background_dark</item>
+        <item name="cardSelectedBackground">@color/card_selected_background_aero</item>
+        <item name="android:colorAccent" tools:targetApi="21">@color/scheme_aero_accent</item>
+        <item name="appLogo">@null</item>
+        <item name="cardInfoDefaultBackground">@drawable/card_info_glass_default</item>
+        <item name="cardInfoSelectedBackground">@drawable/card_info_glass_selected</item>
+        <item name="cardCornerBracket">@drawable/ic_corner_bracket</item>
+        <item name="cardBadgeBackground">@drawable/badge_background_glass</item>
+        <item name="cardSelectedTextColor">@color/scheme_aero_selected_text</item>
+        <item name="aeroCardCornerRadius">@dimen/aero_card_corner_radius</item>
+        <item name="aeroCardElevation">@dimen/aero_card_elevation</item>
+        <item name="aeroCardElevationSelected">@dimen/aero_card_elevation_selected</item>
+        <item name="cardThumbnailGloss">@drawable/aero_thumbnail_gloss</item>
+        <item name="cardNavigationSound">@raw/aero_nav_blip</item>
+    </style>
+    <style name="ProgressBarHorizontal.Aero" parent="@android:style/Widget.ProgressBar.Horizontal">
+        <item name="android:progressDrawable">@drawable/progress_bar_aero</item>
+    </style>
+    <style name="App.Theme.AeroGlass.Preferences" parent="App.Theme.Leanback.Preferences">
+        <item name="android:colorPrimary" tools:targetApi="21">@color/scheme_aero_background_dark</item>
+        <item name="android:colorAccent" tools:targetApi="21">@color/scheme_aero_accent</item>
+    </style>
+    <style name="App.Theme.AeroGlass.GuidedStep" parent="App.Theme.Leanback.GuidedStep">
+        <item name="android:windowBackground">@color/scheme_aero_shelf_background_dark</item>
+        <item name="shelfBackground">@color/scheme_aero_shelf_background_dark</item>
+    </style>
+    <!--  End Color scheme: Aero Glass  -->
 </resources>

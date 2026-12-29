@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: account_header_row (avatar + account name) is hidden: the account
+     switcher already lives in the top title bar (account_orb), and showing
+     it a second time here duplicated that icon, unlike the official app. -->
+<RelativeLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/browse_headers_root"
+    android:transitionGroup="true"
+    android:layout_width="@dimen/lb_browse_headers_width"
+    android:layout_height="match_parent"
+    android:paddingEnd="@dimen/lb_browse_header_padding_end"
+    android:elevation="@dimen/lb_browse_headers_z"
+    >
+
+    <LinearLayout
+        android:id="@+id/account_header_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:layout_marginTop="70dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/account_header_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="?attr/browsePaddingStart"
+            android:paddingEnd="16dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="10dp"
+            android:focusable="true"
+            android:background="@drawable/transparent_dialog_item_bg"
+            android:nextFocusDown="@id/browse_headers">
+
+            <ImageView
+                android:id="@+id/account_header_avatar"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/circle_grey_bg"
+                android:padding="8dp"
+                android:src="@drawable/browse_title_account"
+                android:scaleType="centerInside"/>
+
+            <TextView
+                android:id="@+id/account_header_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:textColor="@android:color/white"
+                android:textSize="18sp"
+                android:singleLine="true"
+                android:maxWidth="160dp"
+                android:ellipsize="end"
+                style="@style/TextAppearance.Leanback.Header"/>
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="6dp"
+            android:background="#26FFFFFF"/>
+    </LinearLayout>
+
+    <androidx.leanback.widget.VerticalGridView
+        android:id="@+id/browse_headers"
+        android:layout_width="@dimen/lb_browse_headers_width"
+        android:layout_height="match_parent"
+        android:layout_alignParentTop="true"
+        android:layout_alignParentBottom="true"
+        style="?attr/headersVerticalGridStyle"/>
+    <View
+        android:id="@+id/fade_out_edge"
+        android:layout_alignParentEnd="true"
+        android:layout_width="@dimen/lb_browse_header_fading_length"
+        android:layout_height="match_parent"
+        android:background="@drawable/lb_headers_right_fading" >
+    </View>
+</RelativeLayout>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aero Glass: single viewfinder-style corner mark. Reused 4x (rotated 0/90/180/270)
+     around the thumbnail instead of 4 separate drawables. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Hardcoded hex (not @color/scheme_aero_accent): build-time vector-to-PNG generation,
+         needed because minSdkVersion goes down to 21, can't resolve color resource references. -->
+    <path
+        android:pathData="M2,12 L2,2 L12,2"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+</vector>

@@ -49,13 +49,22 @@ public class SidebarService implements ProfileChangeListener {
     }
 
     public int addPinnedItem(Video item) {
+        return addPinnedItem(item, -1);
+    }
+
+    /**
+     * MOD: like {@link #addPinnedItem(Video)}, but lets the caller force an exact insertion
+     * index (e.g. to auto-pin subscribed channels right after Home) instead of the default
+     * "before the first non-reserved id" heuristic. Pass -1 for the default behavior.
+     */
+    public int addPinnedItem(Video item, int atIndex) {
         if (mPinnedItems.contains(item)) {
             return -1;
         }
 
-        int idx = Helpers.indexOfFirst(mPinnedItems, obj -> obj.getId() > RESERVED_ID);
+        int idx = atIndex != -1 ? atIndex : Helpers.indexOfFirst(mPinnedItems, obj -> obj.getId() > RESERVED_ID);
 
-        if (idx != -1) {
+        if (idx != -1 && idx <= mPinnedItems.size()) {
             mPinnedItems.add(idx, item);
         } else {
             mPinnedItems.add(item);

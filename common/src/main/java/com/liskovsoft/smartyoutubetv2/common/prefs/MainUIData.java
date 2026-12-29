@@ -421,6 +421,12 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
                 "App.Theme.Leanback.Blue.OLED.Browse",
                 "App.Theme.Leanback.Blue.Preferences",
                 mContext));
+        mColorSchemes.add(new ColorScheme(
+                R.string.color_scheme_aero_glass,
+                "App.Theme.AeroGlass.Player",
+                "App.Theme.AeroGlass.Browse",
+                "App.Theme.AeroGlass.Preferences",
+                mContext));
     }
 
     private void restoreState() {

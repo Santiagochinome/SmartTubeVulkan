@@ -12,6 +12,7 @@ public final class SimpleMediaItem implements MediaItem {
     private String mReloadPageKey;
     private String mChannelId;
     private String mCardImageUrl;
+    private String mChannelThumbnailUrl;
     private String mParams;
     private CharSequence mSecondTitle;
     private String mContentType;
@@ -62,6 +63,7 @@ public final class SimpleMediaItem implements MediaItem {
         mediaItem.mChannelId = video.channelId;
         mediaItem.mBackgroundImageUrl = video.bgImageUrl;
         mediaItem.mCardImageUrl = video.cardImageUrl;
+        mediaItem.mChannelThumbnailUrl = video.channelThumbnailUrl;
         mediaItem.mAuthor = video.author;
         mediaItem.mPercentWatched = (int) video.percentWatched;
         mediaItem.mStartTimeSeconds = video.startTimeSeconds;
@@ -218,6 +220,11 @@ public final class SimpleMediaItem implements MediaItem {
     @Override
     public String getBackgroundImageUrl() {
         return mBackgroundImageUrl;
+    }
+
+    @Override
+    public String getChannelThumbnailUrl() {
+        return mChannelThumbnailUrl;
     }
 
     @Override

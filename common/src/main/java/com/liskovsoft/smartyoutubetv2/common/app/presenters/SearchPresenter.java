@@ -35,6 +35,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     private final BrowseProcessorManager mBrowseProcessor;
     private Disposable mScrollAction;
     private Disposable mLoadAction;
+    private Disposable mRecommendedAction;
     private String mSearchText;
     private boolean mIsVoice;
     private boolean mStartPlay;
@@ -204,6 +205,29 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
                 );
     }
 
+    // MOD: show recommended videos on the empty search screen (like the official YouTube TV app)
+    public void loadRecommendedVideos() {
+        if (getView() == null) {
+            return;
+        }
+
+        RxHelper.disposeActions(mRecommendedAction);
+
+        mRecommendedAction = getContentService().getRecommendedObserve()
+                .subscribe(
+                        mediaGroup -> {
+                            if (mediaGroup == null || getView() == null) {
+                                return;
+                            }
+
+                            VideoGroup group = VideoGroup.from(mediaGroup);
+                            group.setTitle(getContext().getString(R.string.search_recommended_header));
+                            getView().updateSearch(group);
+                        },
+                        error -> Log.e(TAG, "loadRecommendedVideos error: %s", error.getMessage())
+                );
+    }
+
     private void continueGroup(VideoGroup group) {
         if (RxHelper.isAnyActionRunning(mScrollAction)) {
             return;
@@ -307,7 +331,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     public void disposeActions() {
-        RxHelper.disposeActions(mLoadAction, mScrollAction);
+        RxHelper.disposeActions(mLoadAction, mScrollAction, mRecommendedAction);
         if (getView() != null) {
             getView().showProgressBar(false);
         }

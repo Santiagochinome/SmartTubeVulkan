@@ -3,6 +3,14 @@
     <!-- Default, same as xhdpi -->
     <!-- 320dpi, Amazon Fire TV Stick -->
 
+    <!-- MOD: push the search results/recommended row below the history list + on-screen keyboard -->
+    <dimen name="lb_search_browse_rows_align_top">460dp</dimen>
+    <!-- MOD: once the keyboard/history panel are hidden (user browsing results, not typing),
+         the results rows no longer need to leave room for them — use a much smaller keyline
+         like a normal row list, or 2 short rows (often all a search has) end up anchored so
+         low there isn't enough screen left to show the last one, stuck cut off at the bottom. -->
+    <dimen name="lb_search_browse_rows_align_top_browsing">60dp</dimen>
+
     <dimen name="card_width">200dp</dimen>
     <dimen name="card_height">110dp</dimen>
     <!-- text_badge_image_view.xml, default: 12sp -->
@@ -47,12 +55,21 @@
     <dimen name="search_bar_global_time_margin">120dp</dimen>
 
     <!-- Decrease Browse fragment content top padding. -->
-    <!-- Old value: 167dp -->
-    <dimen name="lb_browse_rows_margin_top">130dp</dimen>
+    <!-- Old value: 167dp, then 130dp, then 60dp (too close: first sidebar icon
+         overlapped the title bar once account_header_row was removed) -->
+    <dimen name="lb_browse_rows_margin_top">90dp</dimen>
 
     <!-- Increase this value to hide left strip from Browse fragment (when headers collapsed) -->
     <!-- Old value: 238dp -->
     <dimen name="lb_browse_rows_margin_start">265dp</dimen>
+
+    <!-- MOD: width reserved for the sidebar's collapsed icon-only rail (overrides leanback's
+         own value of 104dp). Must stay larger than BrowseHeaderStyle's paddingStart (16dp,
+         styles.xml) + header_pill's own paddingStart (10dp) + the icon width (32dp) = 58dp,
+         or the icon gets clipped/invisible in the collapsed state, but smaller than
+         58dp + header_label's own layout_marginStart (8dp) = 66dp, or a sliver of the
+         (otherwise hidden) label's first letter peeks out past the icon. -->
+    <dimen name="mod_browse_headers_collapsed_width">62dp</dimen>
 
     <!-- Make search bar more compact so more buttons could be added after it. -->
     <dimen name="lb_search_bar_items_width">600dp</dimen>
@@ -97,21 +114,31 @@
     <!--<dimen name="lb_browse_item_vertical_spacing">15dp</dimen>-->
     <dimen name="grid_item_horizontal_spacing">15dp</dimen>
     <dimen name="grid_item_vertical_spacing">15dp</dimen>
+    <!-- MOD: vertical gap between the stacked sub-rows of a multi-row category (search
+         results' setNumRows(2), see SearchTagsFragmentBase) — without it, a selected card's
+         focus zoom + its white info pill grows down far enough to overlap the row below. -->
+    <dimen name="row_vertical_spacing">28dp</dimen>
     <dimen name="grid_horizontal_margin">25dp</dimen>
 
     <!-- Browse headers spacing. Origin: 21dp -->
-    <!--<dimen name="lb_browse_headers_vertical_spacing">10dp</dimen>-->
-    <dimen name="browse_headers_vertical_spacing">10dp</dimen>
+    <dimen name="browse_headers_vertical_spacing">2dp</dimen>
 
     <!-- Vine card widget values -->
     <dimen name="lb_basic_card_main_width">140dp</dimen>
     <dimen name="lb_basic_card_main_height">188dp</dimen>
-    <dimen name="lb_basic_card_info_height">52dp</dimen>
+    <dimen name="lb_basic_card_info_height">56dp</dimen>
     <dimen name="lb_basic_card_info_padding">6dp</dimen>
     <dimen name="lb_basic_card_info_text_margin">2dp</dimen>
     <dimen name="lb_basic_card_title_text_size">16sp</dimen>
     <dimen name="lb_basic_card_content_text_size">12sp</dimen>
     <dimen name="lb_basic_card_info_badge_size">16dp</dimen>
+
+    <!-- Aero Glass only: real (outline-clip) rounded corners + native elevation shadow on
+         cards, instead of flat square cutouts. Elevation shadows are hardware-accelerated
+         outline shadows, not a real-time blur, so they're cheap even on old TV hardware. -->
+    <dimen name="aero_card_corner_radius">16dp</dimen>
+    <dimen name="aero_card_elevation">3dp</dimen>
+    <dimen name="aero_card_elevation_selected">16dp</dimen>
 
     <!-- Elements below aren't used in the app -->
     <dimen name="spinner_width">50dp</dimen>

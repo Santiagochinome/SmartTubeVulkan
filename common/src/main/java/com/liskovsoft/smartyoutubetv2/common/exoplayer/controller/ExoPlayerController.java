@@ -369,6 +369,8 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
 
     @Override
     public void onPlayerStateChanged(boolean playWhenReady, int playbackState) {
+        // para medir esperas (carga y saltos): 2 = cargando, 3 = listo
+        android.util.Log.i("VKPLAY", "estado=" + playbackState);
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "onPlayerStateChanged: " + TrackSelectorUtil.stateToString(playbackState));
         }

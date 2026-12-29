@@ -1,9 +1,11 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview;
 
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.AttributeSet;
+import android.widget.ImageView;
 import android.widget.ImageView.ScaleType;
 import android.widget.TextView;
 import androidx.leanback.widget.ImageCardView;
@@ -17,6 +19,19 @@ public class ComplexImageCardView extends ImageCardView {
     private Handler mHandler;
     private boolean mIsCardTextAutoScrollEnabled;
     private boolean mIsBadgeEnabled;
+    private boolean mIsChannelNameEnabled = true;
+    // Child views looked up once here instead of via repeated findViewById() on every focus
+    // change (setSelected() fires very often during fast d-pad navigation, and findViewById()
+    // walks the whole view tree each time — measured as the dominant frame-time cost on weak
+    // Android TV hardware, see PROGRESO.md "optimizaci\u00f3n de navegaci\u00f3n").
+    private TextView mTitleTextView;
+    private TextView mContentTextView;
+    private TextView mChannelNameTextView;
+    private ImageView mChannelThumbnailView;
+    // Aero Glass only: pre-resolved translucent panel Drawables (see setInfoAreaBackgrounds()),
+    // null for every other scheme.
+    private Drawable mInfoBackgroundDefault;
+    private Drawable mInfoBackgroundSelected;
 
     public ComplexImageCardView(Context context) {
         super(context);
@@ -39,14 +54,18 @@ public class ComplexImageCardView extends ImageCardView {
     private void init() {
         mComplexImageView = findViewById(R.id.main_image_wrapper);
         mHandler = new Handler(Looper.getMainLooper());
+        mTitleTextView = findViewById(R.id.title_text);
+        mContentTextView = findViewById(R.id.content_text);
+        mChannelNameTextView = findViewById(R.id.channel_name_text);
+        mChannelThumbnailView = findViewById(R.id.channel_thumbnail);
     }
 
     private void enableTitleAnimation(boolean enable) {
-        enableTextAnimation(findViewById(R.id.title_text), enable);
+        enableTextAnimation(mTitleTextView, enable);
     }
 
     private void enableContentAnimation(boolean enable) {
-        enableTextAnimation(findViewById(R.id.content_text), enable);
+        enableTextAnimation(mContentTextView, enable);
     }
 
     private void enableTextAnimation(TextView view, boolean enable) {
@@ -83,6 +102,10 @@ public class ComplexImageCardView extends ImageCardView {
         mComplexImageView.setBadgeColor(color);
     }
 
+    public void clearBadgeTint() {
+        mComplexImageView.clearBadgeTint();
+    }
+
     /**
      * Sets the progress.
      */
@@ -100,6 +123,10 @@ public class ComplexImageCardView extends ImageCardView {
         }
 
         enableVideoPreview(selected);
+
+        if (selected) {
+            NavigationSoundPlayer.playOnFocus(getContext());
+        }
     }
 
     @Override
@@ -133,25 +160,58 @@ public class ComplexImageCardView extends ImageCardView {
     }
 
     public void setTitleLinesNum(int lines) {
-        TextView titleView = findViewById(R.id.title_text);
-
-        if (titleView == null || lines <= 0) {
+        if (mTitleTextView == null || lines <= 0) {
             return;
         }
 
-        titleView.setMaxLines(lines);
-        titleView.setLines(lines);
+        // maxLines only (not setLines): setLines also forces minLines, which reserves the
+        // full N-line height even when the actual title is short enough to fit on one line,
+        // leaving dead blank space under it.
+        mTitleTextView.setMaxLines(lines);
     }
 
     public void setContentLinesNum(int lines) {
-        TextView contentView = findViewById(R.id.content_text);
-
-        if (contentView == null || lines <= 0) {
+        if (mContentTextView == null || lines <= 0) {
             return;
         }
 
-        contentView.setMaxLines(lines);
-        contentView.setLines(lines);
+        mContentTextView.setMaxLines(lines);
+    }
+
+    /**
+     * Sets the title text color without a findViewById() lookup.
+     */
+    public void setTitleTextColor(int color) {
+        if (mTitleTextView != null) {
+            mTitleTextView.setTextColor(color);
+        }
+    }
+
+    /**
+     * Sets the content/subtitle text color without a findViewById() lookup.
+     */
+    public void setContentTextColor(int color) {
+        if (mContentTextView != null) {
+            mContentTextView.setTextColor(color);
+        }
+    }
+
+    /**
+     * Aero Glass only: stores the two translucent info-panel Drawables resolved once per card
+     * (see VideoCardPresenter.onCreateViewHolder), so later selection changes just swap between
+     * them instead of inflating a fresh Drawable via ContextCompat.getDrawable() every time.
+     */
+    public void setInfoAreaBackgrounds(Drawable defaultBackground, Drawable selectedBackground) {
+        mInfoBackgroundDefault = defaultBackground;
+        mInfoBackgroundSelected = selectedBackground;
+    }
+
+    public Drawable getInfoBackgroundDefault() {
+        return mInfoBackgroundDefault;
+    }
+
+    public Drawable getInfoBackgroundSelected() {
+        return mInfoBackgroundSelected;
     }
 
     public void enableBadge(boolean enabled) {
@@ -163,16 +223,57 @@ public class ComplexImageCardView extends ImageCardView {
     }
 
     public void setTextScrollSpeed(float speed) {
-        ViewUtil.setTextScrollSpeed(findViewById(R.id.title_text), speed);
-        ViewUtil.setTextScrollSpeed(findViewById(R.id.content_text), speed);
+        ViewUtil.setTextScrollSpeed(mTitleTextView, speed);
+        ViewUtil.setTextScrollSpeed(mContentTextView, speed);
     }
 
     public void enableTitle(boolean enabled) {
-        ViewUtil.enableView(findViewById(R.id.title_text), enabled);
+        ViewUtil.enableView(mTitleTextView, enabled);
     }
 
     public void enableContent(boolean enabled) {
-        ViewUtil.enableView(findViewById(R.id.content_text), enabled);
+        ViewUtil.enableView(mContentTextView, enabled);
+        // Channel name/avatar are part of the same info block (e.g. disabled together on tiny cards).
+        ViewUtil.enableView(mChannelNameTextView, enabled);
+        mIsChannelNameEnabled = enabled;
+    }
+
+    /**
+     * Hides the content/channel-name line entirely when empty, instead of leaving it visible
+     * with no text: stock ImageCardView.setContentText() only ever changes the text, never the
+     * view's visibility, so an empty value would otherwise still reserve its line's blank
+     * vertical space on every card.
+     */
+    @Override
+    public void setContentText(CharSequence text) {
+        super.setContentText(text);
+
+        if (mContentTextView != null) {
+            mContentTextView.setVisibility(text == null || text.length() == 0 ? GONE : VISIBLE);
+        }
+    }
+
+    /**
+     * Sets the text of the channel name line, or hides it when text is null/empty.
+     */
+    public void setChannelNameText(CharSequence text) {
+        if (mChannelNameTextView == null) {
+            return;
+        }
+
+        if (!mIsChannelNameEnabled || text == null || text.length() == 0) {
+            mChannelNameTextView.setVisibility(GONE);
+        } else {
+            mChannelNameTextView.setVisibility(VISIBLE);
+            mChannelNameTextView.setText(text);
+        }
+    }
+
+    /**
+     * Returns the small circular channel avatar shown next to the channel name, or null if the layout doesn't have one.
+     */
+    public ImageView getChannelThumbnailView() {
+        return mChannelThumbnailView;
     }
 
     /**

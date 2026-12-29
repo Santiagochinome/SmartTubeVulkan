@@ -338,6 +338,23 @@ public class DefaultSabrChunkSource implements SabrChunkSource {
         }
     }
 
+    /** true despues de un fallo pidiendo cabecera y primer tramo juntos; dura lo que el proceso. */
+    private static volatile boolean sInitApart;
+
+    /** Tambien se fuerza el metodo anterior con "setprop log.tag.VKAPARTE DEBUG" (para comparar). */
+    private static boolean initApart() {
+        return sInitApart || android.util.Log.isLoggable("VKAPARTE", android.util.Log.DEBUG);
+    }
+
+    private boolean hasSampleFormats(Format format) {
+        for (RepresentationHolder holder : representationHolders) {
+            if (holder.representation.format.id != null && holder.representation.format.id.equals(format.id)) {
+                return holder.extractorWrapper == null || holder.extractorWrapper.getSampleFormats() != null;
+            }
+        }
+        return true;
+    }
+
     @Override
     public void updateManifest(SabrManifest newManifest, int newPeriodIndex) {
         try {
@@ -492,7 +509,10 @@ public class DefaultSabrChunkSource implements SabrChunkSource {
             //    pendingIndexUri = selectedRepresentation.getIndexUri();
             //}
             //if (pendingInitializationUri != null || pendingIndexUri != null) {
-            if (pendingInitializationUri != null) {
+            // Al arrancar un video (no en vivo) no se pide la cabecera por separado: el primer tramo la trae. Ahorra un
+            // viaje de ida y vuelta. Si alguna vez falla, se vuelve a pedir aparte (ver onChunkLoadError).
+            boolean initWithMedia = !initApart() && !manifest.isLive() && queue.isEmpty();
+            if (pendingInitializationUri != null && !initWithMedia) {
                 // We have initialization and/or index requests to make.
                 out.chunk = newInitializationChunk(representationHolder, dataSource,
                         trackSelection.getSelectedFormat(), trackSelection.getSelectionReason(),
@@ -873,6 +893,11 @@ public class DefaultSabrChunkSource implements SabrChunkSource {
 
     @Override
     public boolean onChunkLoadError(Chunk chunk, boolean cancelable, Exception e, long blacklistDurationMs) {
+        if (!sInitApart && chunk instanceof MediaChunk && sabrStream != null && !hasSampleFormats(chunk.trackFormat)) {
+            Log.w(TAG, "El primer tramo llego sin cabecera: en adelante se pide aparte");
+            sInitApart = true;
+        }
+
         Throwable cause = e.getCause();
 
         if (cause instanceof BrokenResponseError) {
@@ -1512,8 +1537,11 @@ public class DefaultSabrChunkSource implements SabrChunkSource {
                 //segmentUri.resolveUri(baseUrl),
                 DataSpec.HTTP_METHOD_POST,
                 //sabrStream.createVideoPlaybackAbrRequest(trackType, false).toByteArray(),
-                manifest.createVideoPlaybackAbrRequest(trackType, false,
-                        seekTimeUs != C.TIME_UNSET ? seekTimeUs + presentationTimeOffsetUs : C.TIME_UNSET).toByteArray(),
+                !initApart() && !manifest.isLive() && representationHolder.extractorWrapper.getSampleFormats() == null
+                        ? manifest.createFirstMediaRequest(trackType,
+                                seekTimeUs != C.TIME_UNSET ? seekTimeUs + presentationTimeOffsetUs : C.TIME_UNSET).toByteArray()
+                        : manifest.createVideoPlaybackAbrRequest(trackType, false,
+                                seekTimeUs != C.TIME_UNSET ? seekTimeUs + presentationTimeOffsetUs : C.TIME_UNSET).toByteArray(),
                 0, 0, C.LENGTH_UNSET,
                 //segmentUri.start,
                 //segmentUri.start,

@@ -55,8 +55,24 @@ public class PlaybackActivity extends LeanbackActivity {
         }
     }
 
+    private com.liskovsoft.smartyoutubetv2.tv.vulkan.SuggestionsOverlay mSuggestions;
+
+    public void refreshSuggestionsOverlay() {
+        if (mSuggestions != null) {
+            mSuggestions.refresh();
+        }
+    }
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (mPlaybackFragment != null) {
+            if (mSuggestions == null) {
+                mSuggestions = new com.liskovsoft.smartyoutubetv2.tv.vulkan.SuggestionsOverlay(this, mPlaybackFragment);
+            }
+            if (mSuggestions.dispatchKeyEvent(event)) {
+                return true;
+            }
+        }
         if (mPlaybackFragment != null) {
             mPlaybackFragment.onDispatchKeyEvent(event);
         }

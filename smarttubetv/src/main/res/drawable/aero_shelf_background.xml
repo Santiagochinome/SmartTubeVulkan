@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aero Glass: flat fill instead of a vertical gradient. Was a 3-stop gradient for subtle
+     depth, but it covers most of the screen behind the grid and a gradient fill needs a shader
+     evaluated per pixel on every draw — flattened to cut that cost (profiling showed RenderThread
+     command-issuing, where this gets drawn, as the main navigation jank bottleneck). The three
+     gradient stops were close navy shades already, so the visual difference is minor. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/scheme_aero_background" />
+</shape>

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: on-screen search keyboard, styled after the official YouTube TV app -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/search_keyboard_panel"
+    android:layout_width="460dp"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/keyboard_panel_bg"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:id="@+id/search_keyboard_row_1"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:orientation="horizontal"
+        android:weightSum="8">
+        <TextView android:id="@+id/search_keyboard_key_a" style="@style/KeyboardKey" android:text="a"/>
+        <TextView style="@style/KeyboardKey" android:text="b"/>
+        <TextView style="@style/KeyboardKey" android:text="c"/>
+        <TextView style="@style/KeyboardKey" android:text="d"/>
+        <TextView style="@style/KeyboardKey" android:text="e"/>
+        <TextView style="@style/KeyboardKey" android:text="f"/>
+        <TextView style="@style/KeyboardKey" android:text="g"/>
+        <TextView
+            android:id="@+id/search_keyboard_backspace"
+            style="@style/KeyboardKey"
+            android:text="⌫"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/search_keyboard_row_2"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal"
+        android:weightSum="8">
+        <TextView style="@style/KeyboardKey" android:text="h"/>
+        <TextView style="@style/KeyboardKey" android:text="i"/>
+        <TextView style="@style/KeyboardKey" android:text="j"/>
+        <TextView style="@style/KeyboardKey" android:text="k"/>
+        <TextView style="@style/KeyboardKey" android:text="l"/>
+        <TextView style="@style/KeyboardKey" android:text="m"/>
+        <TextView style="@style/KeyboardKey" android:text="n"/>
+        <TextView
+            android:id="@+id/search_keyboard_symbols"
+            style="@style/KeyboardKey"
+            android:text="&amp;123"
+            android:textSize="11sp"
+            android:singleLine="true"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/search_keyboard_row_3"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal"
+        android:weightSum="8">
+        <TextView android:id="@+id/search_keyboard_key_n1" style="@style/KeyboardKey" android:text="ñ"/>
+        <TextView style="@style/KeyboardKey" android:text="o"/>
+        <TextView style="@style/KeyboardKey" android:text="p"/>
+        <TextView style="@style/KeyboardKey" android:text="q"/>
+        <TextView style="@style/KeyboardKey" android:text="r"/>
+        <TextView style="@style/KeyboardKey" android:text="s"/>
+        <TextView style="@style/KeyboardKey" android:text="t"/>
+        <!-- MOD: was an inert decorative globe icon; repurposed as the shift/uppercase
+             toggle key the user asked for (lowercase by default, this switches to
+             uppercase and back). -->
+        <TextView
+            android:id="@+id/search_keyboard_shift"
+            style="@style/KeyboardKey"
+            android:text="⇧"
+            android:textAllCaps="false"
+            android:textSize="22sp"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/search_keyboard_row_4"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal"
+        android:weightSum="8">
+        <TextView style="@style/KeyboardKey" android:text="u"/>
+        <TextView style="@style/KeyboardKey" android:text="v"/>
+        <TextView style="@style/KeyboardKey" android:text="w"/>
+        <TextView style="@style/KeyboardKey" android:text="x"/>
+        <TextView style="@style/KeyboardKey" android:text="y"/>
+        <TextView style="@style/KeyboardKey" android:text="z"/>
+        <TextView android:id="@+id/search_keyboard_key_dash" style="@style/KeyboardKey" android:text="-"/>
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/search_keyboard_space"
+            style="@style/KeyboardKey"
+            android:layout_width="0dp"
+            android:layout_weight="3"
+            android:text="ESPACIO"
+            android:textSize="14sp"
+            android:singleLine="true"/>
+        <TextView
+            android:id="@+id/search_keyboard_clear"
+            style="@style/KeyboardKey"
+            android:layout_width="0dp"
+            android:layout_weight="1.8"
+            android:text="BORRAR"
+            android:textSize="9sp"
+            android:singleLine="true"/>
+        <TextView
+            android:id="@+id/search_keyboard_submit"
+            style="@style/KeyboardKey"
+            android:layout_width="0dp"
+            android:layout_weight="1.8"
+            android:text="BUSCAR"
+            android:textSize="9sp"
+            android:singleLine="true"/>
+    </LinearLayout>
+</LinearLayout>

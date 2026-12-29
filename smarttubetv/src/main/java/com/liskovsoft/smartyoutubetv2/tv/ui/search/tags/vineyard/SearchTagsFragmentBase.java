@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 import androidx.leanback.app.RowsSupportFragment;
 import androidx.leanback.widget.ArrayObjectAdapter;
 import androidx.leanback.widget.HeaderItem;
@@ -55,6 +56,12 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
     private boolean mIsStopping;
     private SearchTagsProvider mSearchTagsProvider;
     private ProgressBarManager mProgressBarManager;
+    // MOD: vertical search history list (replaces the horizontal tag row), styled after the official app
+    private ViewGroup mHistoryPanel;
+    private OnItemLongPressedListener mTagsLongPressListener;
+    // MOD: whether the user is still composing the query (search bar focused/empty results)
+    // vs. browsing results; the history panel should only ever show in the former state.
+    private boolean mIsComposingQuery = true;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -62,6 +69,10 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
 
         mProgressBarManager = new ProgressBarManager();
         mResultsPresenter = new CustomListRowPresenter();
+        // MOD: user asked for each results category (search results, recently uploaded, etc.)
+        // to show as a multi-row grid instead of a single horizontally-scrolling row —
+        // ListRowPresenter supports this out of the box via the row's own HorizontalGridView.
+        mResultsPresenter.setNumRows(2);
         mResultsPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
         mResultsAdapter = new ArrayObjectAdapter(mResultsPresenter);
         mTagsPresenter = new TagPresenter();
@@ -75,6 +86,7 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         View root = super.onCreateView(inflater, container, savedInstanceState);
 
         mProgressBarManager.setRootView((ViewGroup) root);
+        mHistoryPanel = root.findViewById(R.id.search_history_panel);
 
         return root;
     }
@@ -130,7 +142,7 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
     }
 
     protected void setSearchTagsLongPressListener(OnItemLongPressedListener listener) {
-        mTagsPresenter.setOnItemViewLongPressedListener(listener);
+        mTagsLongPressListener = listener;
     }
 
     public boolean isStopping() {
@@ -207,10 +219,74 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         String query = adapter.getAdapterOptions().get(PaginationAdapter.KEY_TAG);
         mSearchTagsProvider.search(query, results -> {
             adapter.addAllItems(results);
-            attachAdapter(0, adapter);
+            renderHistoryList();
             // Same suggestions in the keyboard
             //displayCompletions(toCompletions(results));
         });
+    }
+
+    // MOD: shows/hides the history panel in sync with the search bar and on-screen
+    // keyboard, so it never stays overlaid on top of the results once the user has
+    // navigated into them (see SearchSupportFragment.onComposingStateChanged()).
+    @Override
+    protected void onComposingStateChanged(boolean composing) {
+        mIsComposingQuery = composing;
+        updateHistoryPanelVisibility();
+    }
+
+    private void updateHistoryPanelVisibility() {
+        if (mHistoryPanel == null) {
+            return;
+        }
+
+        mHistoryPanel.setVisibility(mIsComposingQuery && mSearchTagsAdapter.size() > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    // MOD: the panel is a plain, unbounded LinearLayout (see search_history_panel.xml) --
+    // with no cap it grows past the on-screen keyboard's height and overlaps the results
+    // row below it (row header + thumbnails) once there are more than a handful of
+    // suggestions. Cap it at roughly the same height as the keyboard (328dp / 48dp per
+    // row ~= 6 rows), like the official app, which never shows more than a short list.
+    private static final int MAX_HISTORY_ITEMS = 6;
+
+    // MOD: rebuild the vertical history list from the current tags adapter contents
+    private void renderHistoryList() {
+        if (mHistoryPanel == null) {
+            return;
+        }
+
+        mHistoryPanel.removeAllViews();
+
+        int size = Math.min(mSearchTagsAdapter.size(), MAX_HISTORY_ITEMS);
+        for (int i = 0; i < size; i++) {
+            Object item = mSearchTagsAdapter.get(i);
+            if (item instanceof Tag) {
+                mHistoryPanel.addView(createHistoryItemView((Tag) item));
+            }
+        }
+
+        updateHistoryPanelVisibility();
+    }
+
+    private View createHistoryItemView(Tag tag) {
+        View view = LayoutInflater.from(getContext()).inflate(R.layout.search_history_item, mHistoryPanel, false);
+        TextView text = view.findViewById(R.id.history_item_text);
+        text.setText(tag.tag);
+
+        view.setOnClickListener(v -> onItemViewClicked(tag));
+        view.setOnFocusChangeListener((v, focused) -> {
+            if (focused) {
+                onItemViewSelected(tag);
+            }
+        });
+        view.setOnLongClickListener(v -> {
+            if (mTagsLongPressListener != null) {
+                mTagsLongPressListener.onItemLongPressed(null, tag);
+            }
+            return true;
+        });
+
+        return view;
     }
 
     private List<String> toCompletions(List<Tag> results) {
@@ -266,18 +342,13 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
     }
 
     protected void clearTags() {
-        if (containsAdapter(mSearchTagsAdapter)) {
-            detachAdapter(0);
-        }
+        mSearchTagsAdapter.clear();
+        renderHistoryList();
     }
 
     protected void removeTag(Tag tag) {
-        if (containsAdapter(mSearchTagsAdapter)) {
-            mSearchTagsAdapter.remove(tag);
-            if (mSearchTagsAdapter.size() == 0) {
-                detachAdapter(0);
-            }
-        }
+        mSearchTagsAdapter.remove(tag);
+        renderHistoryList();
     }
 
     protected boolean containsAdapter(ObjectAdapter adapter) {

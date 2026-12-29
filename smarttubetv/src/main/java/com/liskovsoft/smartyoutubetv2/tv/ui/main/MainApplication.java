@@ -109,14 +109,16 @@ public class MainApplication extends MultiDexApplication implements Configuratio
         viewManager.setRoot(BrowseActivity.class);
         viewManager.register(SplashView.class, SplashActivity.class); // no parent, because it's root activity
         viewManager.register(BrowseView.class, BrowseActivity.class); // no parent, because it's root activity
-        viewManager.register(PlaybackView.class, PlaybackActivity.class, BrowseActivity.class);
-        viewManager.register(AppDialogView.class, dialogClass, BrowseActivity.class);
-        viewManager.register(SearchView.class, SearchTagsActivity.class, BrowseActivity.class);
-        viewManager.register(SignInView.class, SignInActivity.class, BrowseActivity.class);
-        viewManager.register(AddDeviceView.class, AddDeviceActivity.class, BrowseActivity.class);
-        viewManager.register(ChannelView.class, ChannelActivity.class, BrowseActivity.class);
-        viewManager.register(ChannelUploadsView.class, ChannelUploadsActivity.class, BrowseActivity.class);
-        viewManager.register(WebBrowserView.class, WebBrowserActivity.class, BrowseActivity.class);
+        // copia Vulkan: lo que se abre encima vuelve a la interfaz nueva
+        Class<? extends android.app.Activity> home = com.liskovsoft.smartyoutubetv2.tv.vulkan.VulkanHomeActivity.class;
+        viewManager.register(PlaybackView.class, PlaybackActivity.class, home);
+        viewManager.register(AppDialogView.class, dialogClass, home);
+        viewManager.register(SearchView.class, SearchTagsActivity.class, home);
+        viewManager.register(SignInView.class, SignInActivity.class, home);
+        viewManager.register(AddDeviceView.class, AddDeviceActivity.class, home);
+        viewManager.register(ChannelView.class, ChannelActivity.class, home);
+        viewManager.register(ChannelUploadsView.class, ChannelUploadsActivity.class, home);
+        viewManager.register(WebBrowserView.class, WebBrowserActivity.class, home);
     }
 
     /**

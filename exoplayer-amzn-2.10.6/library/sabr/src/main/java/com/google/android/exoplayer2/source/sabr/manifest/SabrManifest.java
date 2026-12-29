@@ -752,6 +752,21 @@ public class SabrManifest implements FilterableManifest<SabrManifest> {
                 (lastSegment.getStartMs() + lastSegment.getDurationMs()) * 1_000L, lastSegment);
     }
 
+    /**
+     * El primer tramo de un video, pedido junto con su cabecera: como un pedido comun (desde seekTimeUs), pero sin declarar
+     * formatos ya conocidos, para que el servidor mande tambien la cabecera.
+     */
+    public VideoPlaybackAbrRequest createFirstMediaRequest(int trackType, long seekTimeUs) {
+        askHeader = true;
+        try {
+            return createVideoPlaybackAbrRequest(trackType, false, seekTimeUs, null);
+        } finally {
+            askHeader = false;
+        }
+    }
+
+    private boolean askHeader;
+
     private VideoPlaybackAbrRequest createVideoPlaybackAbrRequest(int trackType, boolean isInit, long seekTimeUs,
                                                                   @Nullable MediaHeader lastSegment) {
         SabrStream activeStream = sabrStreams.get(trackType);
@@ -807,7 +822,7 @@ public class SabrManifest implements FilterableManifest<SabrManifest> {
 
         List<FormatId> selectedFormats = createSelectedFormatIds(trackType);
 
-        if (isInit) {
+        if (isInit || askHeader) {
             selectedFormats.clear();
         }
 

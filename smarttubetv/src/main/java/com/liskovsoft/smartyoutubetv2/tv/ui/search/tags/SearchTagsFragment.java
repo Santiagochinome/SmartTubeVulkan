@@ -300,8 +300,8 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
         } else {
             selectAllText();
             loadSearchTags("");
-            // Show suggested videos on empty search
-            loadSearchResult("");
+            // MOD: show recommended videos on empty search (like the official YouTube TV app)
+            mSearchPresenter.loadRecommendedVideos();
 
             if (enableRecognition && isRecognitionAvailable()) {
                 startRecognition();

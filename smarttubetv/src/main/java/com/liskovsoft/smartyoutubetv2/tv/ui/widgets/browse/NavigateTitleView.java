@@ -150,14 +150,20 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
 
         if (mIsSearchOrbEnabled) {
             mSearchOrbView.setVisibility(View.GONE);
+        } else {
+            // MOD: keep the search bar persistently visible, like the clock/logo, instead
+            // of hiding it (default Leanback behavior, driven by SEARCH_VIEW_VISIBLE) as
+            // soon as the sidebar is expanded and a section other than Home gets selected.
+            // It looked like it randomly vanished while just browsing the menu.
+            mSearchOrbView.setVisibility(View.VISIBLE);
         }
 
         if (mIsAccountViewEnabled) {
-            mAccountView.setVisibility(mSearchVisibility);
+            mAccountView.setVisibility(View.VISIBLE);
         }
 
         if (mIsLanguageViewEnabled) {
-            mLanguageView.setVisibility(mSearchVisibility);
+            mLanguageView.setVisibility(View.VISIBLE);
         }
 
         if (mExitPip != null && (PlaybackPresenter.instance(getContext()).isRunningInBackground() || mSearchVisibility != View.VISIBLE)) {

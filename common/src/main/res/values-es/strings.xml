@@ -674,6 +674,8 @@
     <string name="player_global_focus_desc">Esta función afecta a qué botón del reproductor recibirá atención al navegar entre las filas de botones del reproductor</string>
     <string name="disable_network_error_fixing">Desactivar la corrección automática de errores de red</string>
     <string name="recommended">Recomendados</string>
+    <!-- MOD: header for the recommended-videos row on the empty search screen, like the official YouTube TV app -->
+    <string name="search_recommended_header">← De las búsquedas recomendadas</string>
     <string name="new_subscriptions_group">Nuevo grupo</string>
     <string name="add_to_subscriptions_group">Añadir/quitar canal del grupo de suscripción</string>
     <string name="rename_group">Renombrar el grupo de suscripción</string>
@@ -723,6 +725,7 @@
     <string name="play_from_start">Reproducir desde el inicio</string>
     <string name="sidebar_notification">Mostrar notificación en la barra lateral</string>
     <string name="color_scheme_dark_blue_oled">Azul oscuro (OLED)</string>
+    <string name="color_scheme_aero_glass">Aero Glass</string>
     <string name="player_quick_shorts_skip_alt">Saltar Shorts con los botones arriba/abajo</string>
     <string name="player_quick_skip_videos_alt">Saltar videos normales con los botones arriba/abajo</string>
     <string name="prefer_google_dns">Preferir DNS de Google</string>

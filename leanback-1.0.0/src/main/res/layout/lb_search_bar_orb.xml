@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: layout used by SearchBarOrbView. Keeps the "search_orb" (background)
+     and "icon" ids SearchOrbView.java expects, but shaped as a wide pill
+     with a static placeholder label, instead of a round button. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <LinearLayout
+        android:id="@+id/search_orb"
+        android:layout_width="260dp"
+        android:layout_height="52dp"
+        android:background="@drawable/lb_search_bar_pill"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp">
+
+        <ImageView
+            android:id="@+id/icon"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:src="@drawable/lb_ic_in_app_search"
+            android:contentDescription="@string/orb_search_action" />
+
+        <TextView
+            android:id="@+id/search_bar_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:textColor="#BDBDBD"
+            android:textSize="16sp"
+            android:singleLine="true"
+            android:text="Search" />
+
+    </LinearLayout>
+
+</merge>

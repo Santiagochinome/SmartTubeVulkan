@@ -10,8 +10,11 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.Spannable;
+import android.text.SpannableString;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.text.style.RelativeSizeSpan;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -233,6 +236,10 @@ public class SearchSupportFragment extends Fragment {
 
     private SpeechRecognizer mSpeechRecognizer;
 
+    // MOD: on-screen keyboard panel, hidden once the user leaves the search bar to
+    // browse results (see updateSearchBarVisibility())
+    private View mKeyboardPanel;
+
     int mStatus;
     boolean mAutoStartRecognition = false; // MOD: don't start search immediately
     
@@ -347,6 +354,8 @@ public class SearchSupportFragment extends Fragment {
 
         mSearchTextEditor = mSearchBar.findViewById(R.id.lb_search_text_editor);
         mSearchTextEditor.setSelectAllOnFocus(true); // Select all on focus (easy clear previous search)
+        // MOD: use our own on-screen keyboard instead of the system one
+        mSearchTextEditor.setShowSoftInputOnFocus(false);
         mSearchTextEditor.setOnFocusChangeListener((v, focused) -> {
             Log.d(TAG, "on search field focused");
 
@@ -417,6 +426,8 @@ public class SearchSupportFragment extends Fragment {
 
         // End MOD
 
+        setupOnScreenKeyboard(root);
+
         readArguments(getArguments());
         if (null != mBadgeDrawable) {
             setBadgeDrawable(mBadgeDrawable);
@@ -454,7 +465,178 @@ public class SearchSupportFragment extends Fragment {
         if (null != mProvider) {
             onSetSearchResultProvider();
         }
+
+        // MOD: the search bar/keyboard's visibility now follows where focus actually is
+        // (see updateSearchBarVisibility()), not just which results row is selected — a
+        // global focus listener is the one place that's guaranteed to see every change,
+        // including focus moving inside a row's cards instead of between rows.
+        root.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> updateSearchBarVisibility());
+
         return root;
+    }
+
+    // MOD: on-screen search keyboard, styled after the official YouTube TV app
+    private void setupOnScreenKeyboard(View root) {
+        View panel = root.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_panel);
+        mKeyboardPanel = panel;
+        if (panel == null) {
+            return;
+        }
+
+        for (int rowId : new int[]{
+                com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_row_1,
+                com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_row_2,
+                com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_row_3,
+                com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_row_4}) {
+            ViewGroup row = panel.findViewById(rowId);
+            if (row == null) {
+                continue;
+            }
+            for (int i = 0; i < row.getChildCount(); i++) {
+                View keyView = row.getChildAt(i);
+                if (keyView instanceof android.widget.TextView) {
+                    // Read the label at click time (not setup time): it always shows — and
+                    // therefore types — exactly what's currently displayed, kept in sync by
+                    // updateKeyboardLabels() whenever the symbols or case toggle changes it.
+                    keyView.setOnClickListener(v ->
+                            insertKeyboardChar(((android.widget.TextView) v).getText().toString()));
+                }
+            }
+        }
+
+        View backspace = panel.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_backspace);
+        if (backspace != null) {
+            backspace.setOnClickListener(v -> keyboardBackspace());
+        }
+        View space = panel.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_space);
+        if (space != null) {
+            space.setOnClickListener(v -> insertKeyboardChar(" "));
+        }
+        View clear = panel.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_clear);
+        if (clear != null) {
+            clear.setOnClickListener(v -> mSearchTextEditor.getText().clear());
+        }
+        View submit = panel.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_submit);
+        if (submit != null) {
+            submit.setOnClickListener(v -> submitQuery(getSearchBarText()));
+        }
+
+        View symbolsToggle = panel.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_symbols);
+        if (symbolsToggle instanceof android.widget.TextView) {
+            symbolsToggle.setOnClickListener(v -> toggleKeyboardSymbols(panel, (android.widget.TextView) symbolsToggle));
+        }
+
+        // MOD: "Á" accent shown small above the "A" key, like the official app. The key still
+        // inserts a plain "a"/"A" (or "1" in symbols mode) — only its label is decorated.
+        android.widget.TextView keyA = panel.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_key_a);
+        if (keyA != null) {
+            applyAccentedKeyLabel(keyA);
+            keyA.setOnClickListener(v -> insertKeyboardChar(
+                    mKeyboardSymbolsShown ? KEYBOARD_SYMBOL_ROWS[0][0] : applyKeyboardCase(KEYBOARD_LETTER_ROWS[0][0])));
+        }
+
+        // MOD: lowercase/uppercase toggle (letters are lowercase by default). Repurposes the
+        // previously inert globe key. Updates every key's label too, not just what gets
+        // typed, so the keyboard visually matches what pressing it will type.
+        android.widget.TextView shiftKey = panel.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_shift);
+        if (shiftKey != null) {
+            shiftKey.setOnClickListener(v -> toggleKeyboardCase(panel, shiftKey));
+        }
+    }
+
+    private void applyAccentedKeyLabel(android.widget.TextView keyA) {
+        String accent = mKeyboardUppercase ? "Á" : "á";
+        String letter = mKeyboardUppercase ? "A" : "a";
+        SpannableString label = new SpannableString(accent + "\n" + letter);
+        label.setSpan(new RelativeSizeSpan(0.5f), 0, accent.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        keyA.setText(label);
+    }
+
+    private static final String[][] KEYBOARD_LETTER_ROWS = {
+            {"A", "B", "C", "D", "E", "F", "G"},
+            {"H", "I", "J", "K", "L", "M", "N"},
+            {"Ñ", "O", "P", "Q", "R", "S", "T"},
+            {"U", "V", "W", "X", "Y", "Z", "-"},
+    };
+    private static final String[][] KEYBOARD_SYMBOL_ROWS = {
+            {"1", "2", "3", "4", "5", "6", "7"},
+            {"8", "9", "0", "@", "#", "$", "%"},
+            {"&", "*", "(", ")", "_", "+", "="},
+            {"/", ":", ";", "\"", "'", "?", "!"},
+    };
+    private boolean mKeyboardSymbolsShown;
+    // MOD: typed letters are lowercase by default; this is the user-facing shift toggle.
+    private boolean mKeyboardUppercase;
+
+    private String applyKeyboardCase(String ch) {
+        return mKeyboardUppercase ? ch : ch.toLowerCase();
+    }
+
+    private void toggleKeyboardCase(View panel, android.widget.TextView shiftKey) {
+        mKeyboardUppercase = !mKeyboardUppercase;
+        shiftKey.setText(mKeyboardUppercase ? "⇪" : "⇧");
+        updateKeyboardLabels(panel);
+    }
+
+    private void toggleKeyboardSymbols(View panel, android.widget.TextView toggleKey) {
+        mKeyboardSymbolsShown = !mKeyboardSymbolsShown;
+        toggleKey.setText(mKeyboardSymbolsShown ? "ABC" : "&123");
+        updateKeyboardLabels(panel);
+    }
+
+    // MOD: redraws every row key's label from the letter/symbol rows, respecting the
+    // current symbols and case toggles, so the keyboard always visually shows (not just
+    // types) what pressing a key will actually insert.
+    private void updateKeyboardLabels(View panel) {
+        String[][] rows = mKeyboardSymbolsShown ? KEYBOARD_SYMBOL_ROWS : KEYBOARD_LETTER_ROWS;
+        int[] rowIds = {
+                com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_row_1,
+                com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_row_2,
+                com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_row_3,
+                com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_row_4,
+        };
+
+        for (int r = 0; r < rowIds.length; r++) {
+            ViewGroup row = panel.findViewById(rowIds[r]);
+            if (row == null) {
+                continue;
+            }
+            for (int c = 0; c < rows[r].length && c < row.getChildCount(); c++) {
+                View keyView = row.getChildAt(c);
+                if (keyView instanceof android.widget.TextView) {
+                    String label = rows[r][c];
+                    if (!mKeyboardSymbolsShown) {
+                        label = applyKeyboardCase(label);
+                    }
+                    ((android.widget.TextView) keyView).setText(label);
+                }
+            }
+        }
+
+        // The loop above just wrote a plain letter/"1" over the decorated "Á/A" label —
+        // restore it (in the right case) when back in letters mode.
+        if (!mKeyboardSymbolsShown) {
+            android.widget.TextView keyA = panel.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.search_keyboard_key_a);
+            if (keyA != null) {
+                applyAccentedKeyLabel(keyA);
+            }
+        }
+    }
+
+    private void insertKeyboardChar(String ch) {
+        int start = Math.max(mSearchTextEditor.getSelectionStart(), 0);
+        int end = Math.max(mSearchTextEditor.getSelectionEnd(), 0);
+        mSearchTextEditor.getText().replace(Math.min(start, end), Math.max(start, end), ch);
+    }
+
+    private void keyboardBackspace() {
+        int start = Math.max(mSearchTextEditor.getSelectionStart(), 0);
+        int end = Math.max(mSearchTextEditor.getSelectionEnd(), 0);
+        if (start != end) {
+            mSearchTextEditor.getText().delete(Math.min(start, end), Math.max(start, end));
+        } else if (start > 0) {
+            mSearchTextEditor.getText().delete(start - 1, start);
+        }
     }
 
     private void resultsAvailable() {
@@ -475,6 +657,18 @@ public class SearchSupportFragment extends Fragment {
         list.setItemAlignmentOffsetPercent(VerticalGridView.ITEM_ALIGN_OFFSET_PERCENT_DISABLED);
         list.setWindowAlignmentOffset(mContainerListAlignTop);
         list.setWindowAlignmentOffsetPercent(VerticalGridView.WINDOW_ALIGN_OFFSET_PERCENT_DISABLED);
+        // MOD: this screen uses an unusually large keyline (460dp, see dimens.xml) so results
+        // rows don't render under the search bar/keyboard while those are showing. With few
+        // results rows (often just 1-2), pulling the LAST one all the way up to that large
+        // keyline could leave no content above it to "absorb" the scroll, so it would stay
+        // stuck cut off against the bottom of the screen (tried WINDOW_ALIGN_HIGH_EDGE /
+        // BOTH_EDGE here to flush it to the bottom edge instead — but both still positioned
+        // it by its TOP edge, since item alignment below is top-based, which just pushed it
+        // further off-screen the other way). The actual fix: once the keyboard/search bar
+        // hide (see updateSearchBarVisibility()), shrink the keyline back down to a normal
+        // row list's — small enough that even a short results list has plenty of its own
+        // content above to scroll the last row fully into view, with NO_EDGE's ordinary
+        // keyline behavior, no edge special-casing needed.
         list.setWindowAlignment(VerticalGridView.WINDOW_ALIGN_NO_EDGE);
         // VerticalGridView should not be focusable (see b/26894680 for details).
         list.setFocusable(false);
@@ -776,6 +970,15 @@ public class SearchSupportFragment extends Fragment {
     }
 
     public void focusOnSearchField() {
+        // MOD: the search bar/keyboard are hidden (GONE) while browsing results, and a GONE
+        // view can never receive focus — show them again first, then focus the text field.
+        // The focus change itself then keeps them visible (see updateSearchBarVisibility()).
+        if (mSearchBar != null) {
+            mSearchBar.setVisibility(View.VISIBLE);
+        }
+        if (mKeyboardPanel != null) {
+            mKeyboardPanel.setVisibility(View.VISIBLE);
+        }
         mSearchTextEditor.requestFocus(); // MOD: focus on search field
     }
 
@@ -868,17 +1071,86 @@ public class SearchSupportFragment extends Fragment {
         focusOnResults();
     }
 
+    // MOD: whether the given view is inside (or is) the given ancestor — used below to tell
+    // apart "focus is somewhere in the results grid" from "focus is on the search bar/keyboard/
+    // history panel", regardless of which row happens to be selected.
+    private static boolean isDescendant(View ancestor, View view) {
+        if (ancestor == null || view == null) {
+            return false;
+        }
+        if (view == ancestor) {
+            return true;
+        }
+        android.view.ViewParent parent = view.getParent();
+        while (parent != null) {
+            if (parent == ancestor) {
+                return true;
+            }
+            parent = parent.getParent();
+        }
+        return false;
+    }
+
     void updateSearchBarVisibility() {
-        int position = mRowsSupportFragment != null ? mRowsSupportFragment.getSelectedPosition() : -1;
+        // MOD: used to be "selected row index <= 0", which reacted the instant the FIRST
+        // results row became selected — even while focus was still deep inside one of its
+        // cards, not actually back on the search bar yet. On the real device that premature
+        // reappearance of the keyboard/history panel over a still-focused results row showed
+        // up as a visual cut/overlap. Base it on where focus actually is instead: hide the
+        // search bar/keyboard the moment focus lands in the results grid (right when the
+        // query is submitted, regardless of row), and only bring them back once focus
+        // genuinely returns there (see focusOnSearchField() and SearchTagsActivity's UP-key
+        // handling, which un-hides them before moving focus, since a GONE view can't be
+        // focused).
+        View focusedView = getActivity() != null ? getActivity().getCurrentFocus() : null;
+        boolean resultsFocused = focusedView != null && mRowsSupportFragment != null
+                && mRowsSupportFragment.getVerticalGridView() != null
+                && isDescendant(mRowsSupportFragment.getVerticalGridView(), focusedView);
+        boolean composing = !resultsFocused || mResultAdapter == null || mResultAdapter.size() == 0;
         try {
-            mSearchBar.setVisibility(position <=0 || mResultAdapter == null
-                    || mResultAdapter.size() == 0 ? View.VISIBLE : View.GONE);
+            mSearchBar.setVisibility(composing ? View.VISIBLE : View.GONE);
         } catch (NullPointerException e) {
             // Fatal Exception: java.lang.NullPointerException
             // Attempt to invoke interface method 'void android.view.autofill.IAutoFillManager.addClient(android.view.autofill
             // .IAutoFillManagerClient, android.content.ComponentName, int, com.android.internal.os.IResultReceiver)' on a null object reference
             e.printStackTrace();
         }
+
+        // MOD: the on-screen keyboard (and, via the hook below, the suggestions/history
+        // panel) used to stay visible on top of the results once the user navigated into
+        // them, overlapping the thumbnails in a messy, "stuck" looking way. Hide both,
+        // like the official app, as soon as focus leaves the search bar.
+        if (mKeyboardPanel != null) {
+            mKeyboardPanel.setVisibility(composing ? View.VISIBLE : View.GONE);
+        }
+
+        // MOD: the results rows keep a large keyline (see onStart()) so they don't render
+        // under the search bar/keyboard while those are still showing. But with few rows
+        // (often just 1-2), that large keyline alone can leave no room for the last one,
+        // stuck cut off at the bottom — because there isn't enough content for the grid to
+        // actually scroll, keylines only control where an already-scrollable list settles.
+        // Once the keyboard is hidden there's no reason to reserve that space any more, so
+        // shrink the keyline back down to a normal row list's, freeing up the screen.
+        if (mRowsSupportFragment != null && mRowsSupportFragment.getVerticalGridView() != null) {
+            // MOD: this file imports androidx.leanback.R (not this app's own R class), so a
+            // brand-new resource name not already defined by leanback itself needs the app's
+            // R class referenced explicitly — plain R.dimen.* here would resolve to
+            // leanback's R and fail to compile ("cannot find symbol").
+            int px = getResources().getDimensionPixelSize(composing
+                    ? R.dimen.lb_search_browse_rows_align_top
+                    : com.liskovsoft.smartyoutubetv2.tv.R.dimen.lb_search_browse_rows_align_top_browsing);
+            mRowsSupportFragment.getVerticalGridView().setWindowAlignmentOffset(px);
+        }
+        onComposingStateChanged(composing);
+    }
+
+    /**
+     * MOD: called whenever the "composing a query" vs. "browsing results" state changes,
+     * so subclasses can hide their own suggestion/history panels in sync with the search
+     * bar and on-screen keyboard.
+     */
+    protected void onComposingStateChanged(boolean composing) {
+        // NOP
     }
 
     void updateSearchBarNextFocusId() {

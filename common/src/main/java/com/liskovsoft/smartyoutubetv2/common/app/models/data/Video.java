@@ -59,6 +59,7 @@ public final class Video {
     public String bgImageUrl;
     public String cardImageUrl;
     public String altCardImageUrl;
+    public String channelThumbnailUrl;
     public String author;
     public String badge;
     public String previewUrl;
@@ -143,6 +144,7 @@ public final class Video {
         video.channelId = item.getChannelId();
         video.bgImageUrl = item.getBackgroundImageUrl();
         video.cardImageUrl = item.getCardImageUrl();
+        video.channelThumbnailUrl = item.getChannelThumbnailUrl();
         video.author = item.getAuthor();
         video.percentWatched = item.getPercentWatched();
         video.startTimeSeconds = item.getStartTimeSeconds();
@@ -177,6 +179,7 @@ public final class Video {
         video.channelId = item.channelId;
         video.bgImageUrl = item.bgImageUrl;
         video.cardImageUrl = item.cardImageUrl;
+        video.channelThumbnailUrl = item.channelThumbnailUrl;
         video.author = item.author;
         video.percentWatched = item.percentWatched;
         video.badge = item.badge;
@@ -359,6 +362,61 @@ public final class Video {
 
         // Skip subtitles starting with number of views (e.g. 1.4M views). Usually found in channel uploads.
         return !TextUtils.isEmpty(result) && (!belongsToChannelUploads() || !Helpers.isNumeric(result.substring(0, 1))) ? result.trim() : null;
+    }
+
+    /**
+     * The same info line as {@link #getSecondTitle()}, with the channel name taken out (e.g. "1.2M views • 3 weeks ago"
+     * instead of "Channel • 1.2M views • 3 weeks ago"), for a card that shows the channel name on its own line.
+     * Finds the channel name (from {@link #getAuthor()}) inside the combined line and removes it, rather than assuming
+     * a fixed delimiter: different screens (search, home, V2/tileRenderer parsing) join the pieces differently
+     * (some with "•", some with plain spacing).
+     * Null if the channel name can't be found inside the combined line, or nothing is left once it's removed.
+     */
+    public CharSequence getSecondTitleWithoutAuthor() {
+        String author = getAuthor();
+        String full = Helpers.toString(getSecondTitle());
+
+        if (author == null || full == null) {
+            return null;
+        }
+
+        int idx = full.indexOf(author);
+
+        if (idx < 0) {
+            return null;
+        }
+
+        String before = trimEdgeDelimiter(full.substring(0, idx), true);
+        String after = trimEdgeDelimiter(full.substring(idx + author.length()), false);
+
+        String result;
+        if (!before.isEmpty() && !after.isEmpty()) {
+            result = before + " " + TERTIARY_TEXT_DELIM + " " + after;
+        } else {
+            result = before.isEmpty() ? after : before;
+        }
+
+        return TextUtils.isEmpty(result) ? null : result;
+    }
+
+    /**
+     * Trims whitespace and a stray "•" left over at the edge where the author substring was cut out of a bigger line.
+     * @param fromEnd true to trim at the end of the string (text before the removed author), false to trim at the start
+     */
+    private String trimEdgeDelimiter(String text, boolean fromEnd) {
+        String result = text.trim();
+
+        if (fromEnd) {
+            while (result.endsWith(TERTIARY_TEXT_DELIM)) {
+                result = result.substring(0, result.length() - TERTIARY_TEXT_DELIM.length()).trim();
+            }
+        } else {
+            while (result.startsWith(TERTIARY_TEXT_DELIM)) {
+                result = result.substring(TERTIARY_TEXT_DELIM.length()).trim();
+            }
+        }
+
+        return result;
     }
 
     public static List<Video> findVideosByAuthor(VideoGroup group, String author) {

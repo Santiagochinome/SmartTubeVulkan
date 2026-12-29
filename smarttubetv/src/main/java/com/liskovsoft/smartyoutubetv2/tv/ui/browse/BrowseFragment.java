@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse;
 
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
@@ -29,7 +30,6 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.SplashPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.misc.CrashRestorer;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
@@ -188,7 +188,6 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         setHeadersState(HEADERS_ENABLED);
         setHeadersTransitionOnBackEnabled(true);
 
-        int brandColorRes = Helpers.getThemeAttr(getContext(), R.attr.brandColor);
         int brandAccentColorRes = Helpers.getThemeAttr(getContext(), R.attr.brandAccentColor);
 
         updateBadge();
@@ -196,8 +195,12 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         // This title replaces badge in case one is null
         //setTitle(getString(R.string.browse_title));
 
-        // Set fastLane (or headers) background color
-        setBrandColor(ContextCompat.getColor(getContext(), brandColorRes));
+        // MOD: the official app doesn't paint the sidebar a different shade than the rest
+        // of the screen. The themed brandColor (e.g. #181818) used to leave a visibly
+        // lighter rectangle behind the sidebar, which looked cut/asymmetric under the
+        // search bar once the sidebar expanded with text labels. Keep it transparent so
+        // the sidebar always matches the window background, like the reference.
+        setBrandColor(Color.TRANSPARENT);
 
         // Set search icon color.
         setSearchAffordanceColor(ContextCompat.getColor(getContext(), brandAccentColorRes));
@@ -513,17 +516,22 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             return;
         }
 
-        SplashPresenter splashPresenter = SplashPresenter.instance(getContext());
+        // Top right corner logo: YouTube-style icon + wordmark (MOD)
+        Drawable youtubeIcon = ContextCompat.getDrawable(getContext(), R.drawable.ic_youtube_logo);
+        setBadgeDrawable(youtubeIcon);
 
-        if (splashPresenter == null) {
-            return;
+        if (getTitleView() != null) {
+            View badgeView = getTitleView().findViewById(R.id.title_badge);
+            if (badgeView != null) {
+                ViewGroup.LayoutParams params = badgeView.getLayoutParams();
+                params.height = (int) (28 * getResources().getDisplayMetrics().density);
+                badgeView.setLayoutParams(params);
+            }
+
+            View wordmarkView = getTitleView().findViewById(R.id.title_wordmark);
+            if (wordmarkView != null) {
+                wordmarkView.setVisibility(View.VISIBLE);
+            }
         }
-
-        int appLogoRes = Helpers.getThemeAttr(getContext(), R.attr.appLogo);
-
-        Drawable bridgeIcon = Utils.getDrawable(getContext(), splashPresenter.getBridgePackageName(), "app_icon");
-
-        // Top right corner logo
-        setBadgeDrawable(bridgeIcon != null ? bridgeIcon : appLogoRes > 0 ? ContextCompat.getDrawable(getContext(), appLogoRes) : null);
     }
 }

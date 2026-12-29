@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit;
 
 public class SponsorBlockController extends BasePlayerController {
     private static final String TAG = SponsorBlockController.class.getSimpleName();
-    private static final long POLL_INTERVAL_MS = 1_000;
+    private static final long POLL_INTERVAL_MS = 250; // con 1 s se veia hasta un segundo del patrocinio
     private static final int CONTENT_BLOCK_ID = 144;
     private MediaItemService mMediaItemService;
     private List<SponsorSegment> mOriginalSegments;

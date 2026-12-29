@@ -2,7 +2,10 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -13,6 +16,7 @@ import android.widget.RelativeLayout;
 import android.widget.TextView;
 
 import com.bumptech.glide.Glide;
+import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -29,6 +33,9 @@ public class ComplexImageView extends RelativeLayout {
     private FrameLayout mPreviewContainer;
     private ProgressBar mProgressBar;
     private TextView mBadgeText;
+    private ImageView mCornerBracketStart;
+    private ImageView mCornerBracketEnd;
+    private ImageView mThumbnailGloss;
     private ViewGroup mProgressContainer;
     private int mPreviewWidth;
     private int mPreviewHeight;
@@ -59,6 +66,64 @@ public class ComplexImageView extends RelativeLayout {
         mProgressBar = findViewById(R.id.clip_progress);
         mProgressContainer = findViewById(R.id.clip_info);
         mPreviewContainer = findViewById(R.id.preview_container);
+        mCornerBracketStart = findViewById(R.id.corner_bracket_top_start);
+        mCornerBracketEnd = findViewById(R.id.corner_bracket_top_end);
+        mThumbnailGloss = findViewById(R.id.thumbnail_gloss);
+
+        applyThemedBadgeBackground();
+        applyThemedCornerBrackets();
+        applyThemedThumbnailGloss();
+    }
+
+    /**
+     * Aero Glass only: swaps the flat solid duration/live badge for a translucent glass chip.
+     * Other color schemes don't define R.attr.cardBadgeBackground, so this is a no-op there
+     * and the XML-default @drawable/badge_background (solid pill) stays untouched.
+     */
+    private void applyThemedBadgeBackground() {
+        if (mBadgeText == null) {
+            return;
+        }
+
+        int resId = Helpers.getThemeAttr(getContext(), R.attr.cardBadgeBackground);
+        if (resId != 0) {
+            mBadgeText.setBackground(ContextCompat.getDrawable(getContext(), resId));
+        }
+    }
+
+    /**
+     * Aero Glass only: viewfinder-style corner marks over the thumbnail. Other color schemes
+     * don't define R.attr.cardCornerBracket, so the marks stay hidden (set to View.GONE in
+     * the layout) everywhere else.
+     */
+    private void applyThemedCornerBrackets() {
+        if (mCornerBracketStart == null || mCornerBracketEnd == null) {
+            return;
+        }
+
+        int resId = Helpers.getThemeAttr(getContext(), R.attr.cardCornerBracket);
+        if (resId != 0) {
+            mCornerBracketStart.setImageDrawable(ContextCompat.getDrawable(getContext(), resId));
+            mCornerBracketEnd.setImageDrawable(ContextCompat.getDrawable(getContext(), resId));
+            mCornerBracketStart.setVisibility(View.VISIBLE);
+            mCornerBracketEnd.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /**
+     * Aero Glass only: soft light sheen across the top of the thumbnail. Other color schemes
+     * don't define R.attr.cardThumbnailGloss, so it stays hidden everywhere else.
+     */
+    private void applyThemedThumbnailGloss() {
+        if (mThumbnailGloss == null) {
+            return;
+        }
+
+        int resId = Helpers.getThemeAttr(getContext(), R.attr.cardThumbnailGloss);
+        if (resId != 0) {
+            mThumbnailGloss.setImageDrawable(ContextCompat.getDrawable(getContext(), resId));
+            mThumbnailGloss.setVisibility(View.VISIBLE);
+        }
     }
 
     /**
@@ -109,7 +174,32 @@ public class ComplexImageView extends RelativeLayout {
             return;
         }
 
-        mBadgeText.setBackgroundColor(color);
+        Drawable background = mBadgeText.getBackground();
+
+        if (background != null) {
+            background = background.mutate();
+            DrawableCompat.setTint(background, color);
+            mBadgeText.setBackground(background);
+        } else {
+            mBadgeText.setBackgroundColor(color);
+        }
+    }
+
+    /**
+     * Removes any tint applied by setBadgeColor (e.g. the LIVE/new-content red), restoring
+     * the badge's own XML background (plain pill, or the Aero Glass translucent chip). Needed
+     * because views get recycled: without this a badge that was once red would stay red forever.
+     */
+    public void clearBadgeTint() {
+        if (mBadgeText == null) {
+            return;
+        }
+
+        Drawable background = mBadgeText.getBackground();
+
+        if (background != null) {
+            DrawableCompat.setTintList(background.mutate(), null);
+        }
     }
 
     /**

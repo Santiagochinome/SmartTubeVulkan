@@ -1370,6 +1370,13 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     @Override
     public void updateSuggestions(VideoGroup group) {
+        if (getView() != null && getActivity() instanceof PlaybackActivity) {
+            getView().post(() -> {
+                if (getActivity() instanceof PlaybackActivity) {
+                    ((PlaybackActivity) getActivity()).refreshSuggestionsOverlay();
+                }
+            });
+        }
         if (mRowsAdapter == null) {
             Log.e(TAG, "Related videos row not initialized yet.");
             return;
@@ -1552,6 +1559,43 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     @Override
     public void resetSuggestedPosition() {
         setPlayerRowIndex(0);
+    }
+
+    // copia Vulkan: lo que necesita la grilla de sugeridos encima del video
+    public List<String> getVulkanRowNames(List<List<Video>> videos) {
+        List<String> names = new java.util.ArrayList<>();
+        for (int i = SUGGESTIONS_START_INDEX; mRowsAdapter != null && i < mRowsAdapter.size(); i++) {
+            Object item = mRowsAdapter.get(i);
+            if (!(item instanceof ListRow) || !(((ListRow) item).getAdapter() instanceof VideoGroupObjectAdapter)) {
+                continue;
+            }
+            VideoGroupObjectAdapter adapter = (VideoGroupObjectAdapter) ((ListRow) item).getAdapter();
+            List<Video> row = new java.util.ArrayList<>();
+            for (int j = 0; j < adapter.size(); j++) {
+                Object video = adapter.get(j);
+                if (video instanceof Video) {
+                    row.add((Video) video);
+                }
+            }
+            if (!row.isEmpty()) {
+                HeaderItem header = ((ListRow) item).getHeaderItem();
+                names.add(header != null && header.getName() != null ? header.getName() : "");
+                videos.add(row);
+            }
+        }
+        return names;
+    }
+
+    public void onVulkanClick(Video video, boolean longClick) {
+        if (longClick) {
+            mPlaybackPresenter.onSuggestionItemLongClicked(video);
+        } else {
+            mPlaybackPresenter.onSuggestionItemClicked(video);
+        }
+    }
+
+    public void onVulkanScrollEnd(Video video) {
+        mPlaybackPresenter.onScrollEnd(video);
     }
 
     @Override

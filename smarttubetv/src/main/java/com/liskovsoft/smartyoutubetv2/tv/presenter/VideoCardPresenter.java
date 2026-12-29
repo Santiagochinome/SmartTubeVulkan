@@ -3,16 +3,19 @@ package com.liskovsoft.smartyoutubetv2.tv.presenter;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Outline;
 import android.graphics.drawable.Drawable;
 import android.os.Build.VERSION;
 import android.util.Pair;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.TextView;
+import android.view.ViewOutlineProvider;
+import android.widget.ImageView;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.leanback.widget.Presenter;
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.resource.bitmap.CircleCrop;
 import com.bumptech.glide.load.DataSource;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.engine.GlideException;
@@ -39,6 +42,15 @@ public class VideoCardPresenter extends LongClickPresenter {
     private int mDefaultTextColor = -1;
     private int mSelectedBackgroundColor = -1;
     private int mSelectedTextColor = -1;
+    // Aero Glass only: resolved resource ids for the translucent glass info panel, left at 0
+    // (unresolved) for every other color scheme, which keeps using the flat colors above instead.
+    private int mInfoDefaultBackgroundResId;
+    private int mInfoSelectedBackgroundResId;
+    // Aero Glass only: real rounded-corner clip + elevation (native outline shadow, not a
+    // blur) instead of the flat square cards the other schemes use. 0 everywhere else.
+    private float mCardCornerRadiusPx;
+    private float mCardElevationPx;
+    private float mCardElevationSelectedPx;
     private int mCardPreviewType;
     private int mThumbQuality;
     private int mWidth;
@@ -54,8 +66,17 @@ public class VideoCardPresenter extends LongClickPresenter {
                 ContextCompat.getColor(context, R.color.card_default_text);
         mSelectedBackgroundColor =
                 ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardSelectedBackground));
-        mSelectedTextColor =
-                ContextCompat.getColor(context, R.color.card_selected_text_grey);
+        // Aero Glass only: its selected card is a dark translucent glass panel, not the light
+        // pill the other 8 schemes use, so the stock dark-grey selected text would be nearly
+        // invisible there. Fall back to the stock grey when the theme doesn't override it.
+        int selectedTextColorResId = Helpers.getThemeAttr(context, R.attr.cardSelectedTextColor);
+        mSelectedTextColor = ContextCompat.getColor(context,
+                selectedTextColorResId != 0 ? selectedTextColorResId : R.color.card_selected_text_grey);
+        mInfoDefaultBackgroundResId = Helpers.getThemeAttr(context, R.attr.cardInfoDefaultBackground);
+        mInfoSelectedBackgroundResId = Helpers.getThemeAttr(context, R.attr.cardInfoSelectedBackground);
+        mCardCornerRadiusPx = resolveDimenAttr(context, R.attr.aeroCardCornerRadius);
+        mCardElevationPx = resolveDimenAttr(context, R.attr.aeroCardElevation);
+        mCardElevationSelectedPx = resolveDimenAttr(context, R.attr.aeroCardElevationSelected);
 
         mCardPreviewType = getCardPreviewType(context);
         mThumbQuality = getThumbQuality(context);
@@ -88,8 +109,33 @@ public class VideoCardPresenter extends LongClickPresenter {
         //if (VERSION.SDK_INT >= 23 && MainUIData.instance(context).isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS)) {
         //    cardView.setForeground(ContextCompat.getDrawable(context, R.drawable.lb_card_outline));
         //}
+        if (mCardCornerRadiusPx > 0) {
+            cardView.setClipToOutline(true);
+            cardView.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), mCardCornerRadiusPx);
+                }
+            });
+        }
+        if (mInfoDefaultBackgroundResId != 0 || mInfoSelectedBackgroundResId != 0) {
+            // Resolved once per card here instead of on every setSelected() call — a fresh
+            // Drawable from ContextCompat.getDrawable() on each focus change was the single
+            // biggest UI-thread cost found while profiling navigation jank (gfxinfo showed
+            // CPU frame time ~3x the GPU frame time, i.e. the bottleneck was UI-thread work,
+            // not the elevation/shadow rendering itself).
+            cardView.setInfoAreaBackgrounds(
+                    mInfoDefaultBackgroundResId != 0 ? ContextCompat.getDrawable(context, mInfoDefaultBackgroundResId) : null,
+                    mInfoSelectedBackgroundResId != 0 ? ContextCompat.getDrawable(context, mInfoSelectedBackgroundResId) : null
+            );
+        }
         updateCardBackgroundColor(cardView, false);
         return new ViewHolder(cardView);
+    }
+
+    private static float resolveDimenAttr(Context context, int attrId) {
+        int resId = Helpers.getThemeAttr(context, attrId);
+        return resId != 0 ? context.getResources().getDimension(resId) : 0f;
     }
 
     private void updateCardBackgroundColor(ComplexImageCardView view, boolean selected) {
@@ -101,18 +147,25 @@ public class VideoCardPresenter extends LongClickPresenter {
         // NOTE: has visual bug with rounded corners
         //view.setBackgroundColor(backgroundColor);
 
-        View infoField = view.findViewById(R.id.info_field);
-        if (infoField != null) {
-            infoField.setBackgroundColor(backgroundColor);
+        if (mInfoDefaultBackgroundResId != 0 || mInfoSelectedBackgroundResId != 0) {
+            // Aero Glass: translucent panel with a border instead of a flat fill, swapped
+            // between the two Drawables cached once per card in onCreateViewHolder.
+            view.setInfoAreaBackground(selected ? view.getInfoBackgroundSelected() : view.getInfoBackgroundDefault());
+        } else {
+            view.setInfoAreaBackgroundColor(backgroundColor);
         }
 
-        TextView titleText = view.findViewById(R.id.title_text);
-        if (titleText != null) {
-            titleText.setTextColor(textColor);
-        }
-        TextView contentText = view.findViewById(R.id.content_text);
-        if (contentText != null) {
-            contentText.setTextColor(textColor);
+        view.setTitleTextColor(textColor);
+        view.setContentTextColor(textColor);
+
+        if (mCardElevationPx > 0 || mCardElevationSelectedPx > 0) {
+            // Tried shadow-only-on-focus (elevation 0 on unselected cards) expecting fewer
+            // simultaneous shadow casters to be cheaper. Measured the opposite, repeatably:
+            // p90/p95/p99 frame time all got worse than this constant-elevation version (see
+            // PROGRESO.md "experimento de sombra solo en foco"). Likely cause: toggling a card
+            // between elevation 0 and >0 (shadow off/on) costs more to re-record than varying
+            // the magnitude between two values that always have a shadow. Kept as-is.
+            view.setElevation(selected ? mCardElevationSelectedPx : mCardElevationPx);
         }
     }
 
@@ -126,7 +179,13 @@ public class VideoCardPresenter extends LongClickPresenter {
         Context context = cardView.getContext();
 
         cardView.setTitleText(video.getTitle());
-        cardView.setContentText(video.getSecondTitle());
+
+        // Minimalist card: just thumbnail + title + channel, no views/date line. Uses the
+        // real, actually-rendered content line (content_text, stock ImageCardView) — NOT
+        // setChannelNameText()/channel_name_text, which only exist in an unused layout
+        // (lb_video_card_view.xml) and never resolve to anything in the real view tree.
+        cardView.setContentText(video.getAuthor());
+
         // Count progress that very close to zero. E.g. when user closed video immediately.
         cardView.setProgress(video.percentWatched > 0 && video.percentWatched < 1 ? 1 : Math.round(video.percentWatched));
         cardView.setBadgeText(
@@ -135,8 +194,13 @@ public class VideoCardPresenter extends LongClickPresenter {
                 video.isShorts ? context.getString(R.string.header_shorts).toUpperCase() :
                 video.badge
         );
-        cardView.setBadgeColor(video.hasNewContent || video.isLive || video.isUpcoming ?
-                ContextCompat.getColor(context, R.color.dark_red) : ContextCompat.getColor(context, R.color.black));
+        if (video.hasNewContent || video.isLive || video.isUpcoming) {
+            cardView.setBadgeColor(ContextCompat.getColor(context, R.color.dark_red));
+        } else {
+            // Don't tint to black: lets the Aero Glass translucent badge show through instead
+            // of being flattened to a solid color, and clears any tint left from a recycled view.
+            cardView.clearBadgeTint();
+        }
 
         if (mCardPreviewType != MainUIData.CARD_PREVIEW_DISABLED) {
             cardView.setPreview(video);
@@ -144,6 +208,19 @@ public class VideoCardPresenter extends LongClickPresenter {
         }
 
         cardView.setMainImageDimensions(mWidth, mHeight);
+
+        ImageView channelThumbnailView = cardView.getChannelThumbnailView();
+        if (channelThumbnailView != null) {
+            if (isContentEnabled() && video.channelThumbnailUrl != null) {
+                channelThumbnailView.setVisibility(View.VISIBLE);
+                Glide.with(context)
+                        .load(video.channelThumbnailUrl)
+                        .transform(new CircleCrop())
+                        .into(channelThumbnailView);
+            } else {
+                channelThumbnailView.setVisibility(View.GONE);
+            }
+        }
 
         if (context instanceof Activity && ((Activity) context).isDestroyed()) {
             // Glide.with(context): IllegalArgumentException: You cannot start a load for a destroyed activity
@@ -185,6 +262,11 @@ public class VideoCardPresenter extends LongClickPresenter {
 
         // Cleanup Glide resources. https://chatgpt.com/share/682120c5-e428-8010-b848-371b2dec0cd5
         Glide.with(cardView.getContext().getApplicationContext()).clear(cardView.getMainImageView());
+
+        ImageView channelThumbnailView = cardView.getChannelThumbnailView();
+        if (channelThumbnailView != null) {
+            Glide.with(cardView.getContext().getApplicationContext()).clear(channelThumbnailView);
+        }
     }
 
     private void updateDimensions(Context context) {

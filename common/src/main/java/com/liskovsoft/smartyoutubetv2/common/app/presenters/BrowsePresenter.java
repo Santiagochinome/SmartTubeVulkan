@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.locale.LocaleUtility;
 import com.liskovsoft.sharedutils.mylogger.Log;
@@ -59,6 +60,8 @@ import io.reactivex.disposables.Disposable;
 
 public class BrowsePresenter extends BasePresenter<BrowseView> implements SectionPresenter, VideoGroupPresenter, AccountChangeListener {
     private static final String TAG = BrowsePresenter.class.getSimpleName();
+    // MOD: how many subscribed channels get auto-pinned to the sidebar, like the official YouTube for TV app.
+    private static final int MAX_AUTO_PINNED_CHANNELS = 10;
     @SuppressLint("StaticFieldLeak")
     private static BrowsePresenter sInstance;
     private final List<BrowseSection> mSections;
@@ -304,11 +307,6 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         getView().removeAllSections();
 
         int bootSectionId = getSidebarService().getBootSectionId();
-
-        // Empty Home on first run fix. Switch to something non-empty.
-        if (!getSignInService().isSigned() && VideoStateService.instance(getContext()).isEmpty()) {
-            bootSectionId = MediaGroup.TYPE_MUSIC;
-        }
 
         int index = 0;
 
@@ -562,11 +560,15 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     public void pinItem(Video item) {
+        pinItem(item, -1);
+    }
+
+    private void pinItem(Video item, int atIndex) {
         if (getView() == null) {
             return;
         }
 
-        int idx = getSidebarService().addPinnedItem(item);
+        int idx = getSidebarService().addPinnedItem(item, atIndex);
 
         createPinnedMapping(item);
 
@@ -1148,6 +1150,60 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         updateChannelSorting();
         updatePlaylistsStyle();
         updateSections();
+        autoPinSubscribedChannels();
+    }
+
+    /**
+     * MOD: mimics the official YouTube for TV app, where subscribed channels show up as
+     * individual avatar entries in the sidebar. Reuses the existing "pin channel" feature,
+     * so once pinned these behave as regular, user-manageable pinned sections.
+     * Only runs while there isn't a single channel pinned yet, so it won't re-add channels
+     * the user has deliberately unpinned, and never duplicates already-pinned ones.
+     */
+    private void autoPinSubscribedChannels() {
+        if (!getSignInService().isSigned() || hasAnyChannelPinned()) {
+            return;
+        }
+
+        RxHelper.execute(getContentService().getSubscribedChannelsObserve(), this::pinSubscribedChannels,
+                error -> Log.e(TAG, "autoPinSubscribedChannels error: %s", error.getMessage()));
+    }
+
+    private boolean hasAnyChannelPinned() {
+        for (Video item : getSidebarService().getPinnedItems()) {
+            if (item != null && item.sectionId == -1 && item.hasChannel()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void pinSubscribedChannels(MediaGroup group) {
+        if (group == null || group.getMediaItems() == null) {
+            return;
+        }
+
+        // Insert right after Home, like the official app's sidebar.
+        int homeIndex = getSidebarService().getSectionIndex(MediaGroup.TYPE_HOME);
+        int insertAt = homeIndex != -1 ? homeIndex + 1 : -1;
+        int count = 0;
+
+        for (MediaItem mediaItem : group.getMediaItems()) {
+            if (count >= MAX_AUTO_PINNED_CHANNELS) {
+                break;
+            }
+
+            Video channel = Video.from(mediaItem);
+
+            if (channel != null && channel.hasChannel()) {
+                pinItem(channel, insertAt);
+                if (insertAt != -1) {
+                    insertAt++;
+                }
+                count++;
+            }
+        }
     }
 
     public Video getCurrentVideo() {

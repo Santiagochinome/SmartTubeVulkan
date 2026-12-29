@@ -21,6 +21,10 @@ public class SplashActivity extends MotherActivity implements SplashView {
         mPresenter.setView(this);
         mPresenter.onViewInitialized();
 
+        // copia Vulkan: tras un reinicio automatico (p. ej. el arreglo de DNS) volver a la interfaz nueva
+        if (getIntent().getData() == null && getIntent().getBooleanExtra("RESTART_INTENT", false)) {
+            startActivity(new Intent(this, com.liskovsoft.smartyoutubetv2.tv.vulkan.VulkanHomeActivity.class));
+        }
         //finish();
     }
 
